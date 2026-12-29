@@ -1,0 +1,11 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+
+# Forensic dumps (jangan commit image besar)
+*.lime
+*.lime.gz
+*.img
+*.vhd
+*.vmdk
