@@ -3,9 +3,10 @@
 Thumbs.db
 *.swp
 
-# Forensic dumps (jangan commit image besar)
+# VirtualBox Appliances & Forensic Dumps
+*.ova
+*.vmdk
+*.vhd
 *.lime
 *.lime.gz
 *.img
-*.vhd
-*.vmdk

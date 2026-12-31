@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06: Panduan Instalasi OVA — SkyLearn Lab</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="brand" href="index.html"><span class="dot"></span> SKYLEARN-LAB</a>
+    <nav>
+      <a href="index.html"><span class="n">◆</span> Beranda</a>
+      <div class="nav-sep">Infrastruktur Lab</div>
+      <a href="00-arsitektur.html"><span class="n">00</span> Arsitektur &amp; Topologi</a>
+      <a href="01-infra-lms-vm.html"><span class="n">01</span> Infra — LMS VM</a>
+      <a href="02-infra-db-vm.html"><span class="n">02</span> Infra — DB VM</a>
+      <div class="nav-sep">3 Sudut Pandang</div>
+      <a href="03-redteam.html"><span class="n">03</span> Penyerang (Red Team)</a>
+      <a href="04-soc.html"><span class="n">04</span> SOC / Blue Team</a>
+      <a href="05-total.html"><span class="n">05</span> Total (Per Langkah)</a>
+      <div class="nav-sep">Distribusi Lab</div>
+      <a href="06-instalasi.html" class="active"><span class="n">06</span> Instalasi (OVA)</a>
+    </nav>
+    <div class="side-note">
+      Repo Utama Kelompok 11:<br><strong>github.com/iifianxx/skylearn-incident-demo</strong><br><br>
+      Infrastruktur + Red Team + SOC/Blue Team + Pemetaan Total (67 bukti tangkapan layar).
+    </div>
+  </aside>
+
+  <main>
+    <div class="progress">
+      <span>OVA setup</span>
+      <div class="bar"><i id="barFill"></i></div>
+      <span id="barText">0 / 0</span>
+    </div>
+
+    <header class="hero">
+      <div class="kicker">06 &middot; Distribusi &amp; Instalasi Lab</div>
+      <h1>Panduan Instalasi Appliance OVA &amp; Pemasangan Rule Wazuh</h1>
+      <p>Lingkungan lab didistribusikan sebagai appliance VirtualBox (<code>.ova</code>) siap pakai sehingga peserta Bimtek maupun penguji dapat langsung menjalankan simulasi deteksi dan penanganan insiden tanpa membangun server dari nol.</p>
+    </header>
+
+    <section id="ova-import">
+      <div class="sec-head"><span class="sec-num">01</span><h2>Import OVA VirtualBox (Tinggal Pakai)</h2></div>
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="ov1">
+          <div><div class="step-title">Siapkan Jaringan Host-Only <code>10.10.0.0/24</code> &amp; Import Appliance</div><div class="step-sub">Spesifikasi host minimum: VirtualBox 7.x, RAM &ge; 12 GB, ruang kosong disk &ge; 80 GB</div></div>
+        </div>
+        <div class="step-body">
+          <ol>
+            <li>Buka VirtualBox &rarr; <strong>File &rarr; Tools &rarr; Network Manager &rarr; Host-only Networks &rarr; Create</strong> dengan IPv4 <code>10.10.0.1/24</code> (DHCP nonaktif).</li>
+            <li>Pilih <strong>File &rarr; Import Appliance</strong> untuk mengimpor <code>LMS-VM.ova</code> (<code>10.10.0.10</code>), <code>DB-VM.ova</code> (<code>10.10.0.3</code>), dan <code>Kali.ova</code> (<code>10.10.0.5</code>).</li>
+            <li>Nyalakan seluruh VM dan uji konektivitas layanan web:</li>
+          </ol>
+          <div class="codeblock"><div class="code-top"><span>Terminal · Verifikasi Konektivitas Setelah Boot 3 OVA</span><button class="copy-btn">Copy</button></div><pre><code>ip a | grep 10.10.0          # LMS-VM: .10 | DB-VM: .3 | Kali: .5
+curl -I http://10.10.0.10    # HTTP 200 OK dari Nginx + WAF ModSecurity</code></pre></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="ov2">
+          <div><div class="step-title">Pasang / Verifikasi <code>local_rules.xml</code> pada Wazuh Manager</div><div class="step-sub">Memuat Parent Rules <code>100011&ndash;100017</code> dan ke-21 Child Rules <code>100100&ndash;100706</code></div></div>
+        </div>
+        <div class="step-body">
+          <div class="codeblock"><div class="code-top"><span>Terminal · Wazuh Manager (Memasang local_rules.xml 21 Rule Skenario)</span><button class="copy-btn">Copy</button></div><pre><code>docker cp lms-vm/wazuh/local_rules.xml single-node-wazuh.manager-1:/var/ossec/etc/rules/local_rules.xml
+docker exec single-node-wazuh.manager-1 /var/ossec/bin/wazuh-control restart</code></pre></div>
+          <p>Setelah seluruh komponen aktif, ikuti <a href="03-redteam.html"><strong>03 &middot; Sudut Pandang Penyerang</strong></a>, <a href="04-soc.html"><strong>04 &middot; Playbook SOC / Blue Team</strong></a>, atau <a href="05-total.html"><strong>05 &middot; Sudut Pandang Total</strong></a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="pager">
+      <a href="05-total.html">&larr; 05 &middot; Sudut Pandang Total (Per Langkah)</a>
+      <a href="index.html">Kembali ke Beranda &rarr;</a>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

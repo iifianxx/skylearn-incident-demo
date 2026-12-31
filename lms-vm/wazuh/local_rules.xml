@@ -1,0 +1,280 @@
+<!--
+  Wazuh SIEM Custom Detection Rules — SkyLearn LMS Incident Lab (INC-20261214-001)
+  Kelompok 11 — PKL BSSN Dit. KSS PM · Politeknik Siber dan Sandi Negara
+  Arsitektur: Parent Rules (100011–100017) -> 21 Child Rules (100100–100706)
+  Lokasi pemasangan di Wazuh Manager: /var/ossec/etc/rules/local_rules.xml
+-->
+
+<group name="local,skylearn,">
+
+  <!-- ==================================================================== -->
+  <!-- PARENT RULES (Level 0 / Low — Penangkap Telemetri Mentah)            -->
+  <!-- ==================================================================== -->
+  <rule id="100011" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="transaction.server_id">\.+</field>
+    <description>Parent Rule: ModSecurity WAF JSON audit event</description>
+  </rule>
+
+  <rule id="100012" level="0">
+    <if_sid>80700</if_sid>
+    <description>Parent Rule: Linux Auditd EXECVE / SYSCALL telemetry (text)</description>
+  </rule>
+
+  <rule id="100013" level="0">
+    <match>type=EXECVE|type=PROCTITLE</match>
+    <description>Parent Rule: Linux Auditd raw / HEX-encoded command telemetry</description>
+  </rule>
+
+  <rule id="100014" level="0">
+    <program_name>lms-bashtrap</program_name>
+    <description>Parent Rule: Container shell command telemetry (lms-bashtrap)</description>
+  </rule>
+
+  <rule id="100015" level="0">
+    <match>lms-bashtrap:</match>
+    <description>Parent Rule: Container shell command telemetry fallback</description>
+  </rule>
+
+  <rule id="100016" level="0">
+    <match>pglog[</match>
+    <description>Parent Rule: PostgreSQL DB-VM statement and connection log</description>
+  </rule>
+
+  <rule id="100017" level="0">
+    <match>,QUERY,</match>
+    <description>Parent Rule: MariaDB Server Audit Plugin query event</description>
+  </rule>
+
+  <!-- ==================================================================== -->
+  <!-- FASE 1 — RECONNAISSANCE & INFORMATION DISCLOSURE (01–06)             -->
+  <!-- ==================================================================== -->
+  <rule id="100100" level="8">
+    <if_sid>4100</if_sid>
+    <match>UFW BLOCK</match>
+    <description>Firewall blocked network probe detected from $(srcip)</description>
+    <mitre><id>T1595.001</id></mitre>
+    <group>recon,port_scan,</group>
+  </rule>
+
+  <rule id="100101" level="10" frequency="8" timeframe="30">
+    <if_matched_sid>100100</if_matched_sid>
+    <same_source_ip />
+    <description>Multiple port scan probes blocked by firewall from $(srcip)</description>
+    <mitre><id>T1595.001</id></mitre>
+    <group>recon,port_scan,nmap,</group>
+  </rule>
+
+  <rule id="100109" level="10">
+    <if_sid>31100,31101,31108,100011</if_sid>
+    <match type="pcre2">(?i)(Nmap Scripting Engine|nmaplowercheck)</match>
+    <description>Nmap Scripting Engine HTTP probe detected from $(srcip): $(url)</description>
+    <mitre><id>T1595.002</id></mitre>
+    <group>recon,web_scan,nmap,</group>
+  </rule>
+
+  <rule id="100103" level="8">
+    <if_sid>31100,31101,31108,100011</if_sid>
+    <match type="pcre2">(?i)whatweb</match>
+    <description>WhatWeb technology fingerprinting detected from $(srcip): $(url)</description>
+    <mitre><id>T1595.002</id></mitre>
+    <group>recon,web_scan,whatweb,</group>
+  </rule>
+
+  <rule id="100104" level="10">
+    <if_sid>31100,31101,31104,31108,100011</if_sid>
+    <match type="pcre2">(?i)(nikto|fileNikto|win\.ini|/etc/hosts|/etc/passwd|cfdocs|iissamples|\.\./\.\./)</match>
+    <description>Nikto web vulnerability scanner detected from $(srcip): $(url)</description>
+    <mitre><id>T1595.002</id></mitre>
+    <group>recon,web_scan,nikto,</group>
+  </rule>
+
+  <rule id="100105" level="10">
+    <if_sid>31100,31101,31108,31151,100011</if_sid>
+    <match type="pcre2">(?i)(gobuster|dirbuster|feroxbuster|Multiple web server 400)</match>
+    <description>Gobuster / Web Directory Brute-Force detected from $(srcip): $(url)</description>
+    <mitre><id>T1595.003</id></mitre>
+    <group>recon,web_scan,gobuster,</group>
+  </rule>
+
+  <rule id="100106" level="10">
+    <if_sid>31100,31101,31108,100011</if_sid>
+    <match type="pcre2">(?i)(Fuzz Faster U Fool|\bffuf\b)</match>
+    <description>ffuf API Endpoint Enumeration detected from $(srcip): $(url)</description>
+    <mitre><id>T1595.003</id></mitre>
+    <group>recon,web_scan,ffuf,</group>
+  </rule>
+
+  <rule id="100107" level="10">
+    <if_sid>31100,31101,31108</if_sid>
+    <url>/api/method/lms.lms.api.get_lms_settings</url>
+    <description>Information Disclosure: sensitive API get_lms_settings accessed from $(srcip) (CWE-200)</description>
+    <mitre><id>T1589.001</id></mitre>
+    <group>recon,info_disclosure,cwe_200,</group>
+  </rule>
+
+  <!-- ==================================================================== -->
+  <!-- FASE 2 & 3 — INITIAL ACCESS & BROKEN ACCESS CONTROL (07–08)          -->
+  <!-- ==================================================================== -->
+  <rule id="100201" level="5">
+    <if_sid>31100,31108</if_sid>
+    <url>/api/method/login</url>
+    <description>Frappe LMS authentication endpoint login succeeded from $(srcip)</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="100202" level="12" timeframe="3600">
+    <if_sid>100201</if_sid>
+    <if_matched_sid>100107</if_matched_sid>
+    <same_source_ip />
+    <description>ATTACK CHAIN (Fase 1->3): Login LMS berhasil dari $(srcip) setelah akses get_lms_settings (kredensial bocor)</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1589.001</id>
+    </mitre>
+    <group>attack_chain,initial_access,</group>
+  </rule>
+
+  <rule id="100301" level="13">
+    <if_sid>100011</if_sid>
+    <match type="pcre2">"ruleId":"1070[12]"</match>
+    <description>Broken Access Control (Mass Assignment): injeksi field roles pada update_profile_settings / set_value dari $(srcip) (CWE-285)</description>
+    <mitre><id>T1098</id></mitre>
+    <group>attack,bac,privilege_escalation,cwe_285,</group>
+  </rule>
+
+  <!-- ==================================================================== -->
+  <!-- FASE 4 — SSTI JINJA2 & REVERSE SHELL EXECUTION (09–10)               -->
+  <!-- ==================================================================== -->
+  <rule id="100401" level="14">
+    <if_sid>31100,31101,31108,100011</if_sid>
+    <regex type="pcre2">(?i)("ruleId":"(934180|934200|10710)"|(\{\{|%7b%7b|\{%|%7b%25).{0,200}(7\s*\*\s*7|__class__|__mro__|__subclasses__|_TemplateReference__context|Popen|cycler|lipsum))</regex>
+    <description>Server-Side Template Injection (Jinja2 SSTI) / RCE attempt detected from $(srcip) (CVE-2019-8341)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059.006</id>
+    </mitre>
+    <group>attack,ssti,rce,cve_2019_8341,</group>
+  </rule>
+
+  <rule id="100402" level="15">
+    <if_sid>100012,100013,100014,100015,4100,86601</if_sid>
+    <regex type="pcre2">(?i)^(?!.*\bcrontab\b)(?!.*(loot_encrypted|/5555|DPT=5555)).*(2F6465762F746370|62617368202D69|303E2631|LMS-EGRESS:.*DST=10\.10\.0\.5|"signature_id":900000[12]|/dev/tcp/|/dev/udp/)</regex>
+    <description>Outbound interactive shell / C2 channel activity detected (auditd / bashtrap / egress / Suricata)</description>
+    <mitre><id>T1059.004</id></mitre>
+    <group>attack,reverse_shell,rce,</group>
+  </rule>
+
+  <!-- ==================================================================== -->
+  <!-- FASE 5 — POST-EXPLOITATION & PERSISTENCE (11–13)                     -->
+  <!-- ==================================================================== -->
+  <rule id="100501" level="9">
+    <if_sid>100012,100013,100014,100015</if_sid>
+    <regex type="pcre2">(?i)(exe="/usr/bin/(whoami|id|hostname|uname|ip|ss|ps|env|groups)"|cmd=\s*(whoami|id|hostname|uname|ifconfig|ip\s+a|ss\s|ps\s|env|printenv)\b)</regex>
+    <description>Post-Exploitation System Enumeration detected (whoami/id/hostname/uname/env)</description>
+    <mitre>
+      <id>T1033</id>
+      <id>T1082</id>
+    </mitre>
+    <group>discovery,post_exploitation,</group>
+  </rule>
+
+  <rule id="100502" level="12">
+    <if_sid>100012,100013,100014,100015,80700,550</if_sid>
+    <regex type="pcre2">(?i)(site_config\.json|736974655F636F6E666967|key="lms_cred")</regex>
+    <description>Credential Harvesting: sensitive file site_config.json accessed/modified (CWE-312)</description>
+    <mitre><id>T1552.001</id></mitre>
+    <group>credential_access,cwe_312,</group>
+  </rule>
+
+  <rule id="100503" level="13">
+    <if_sid>100012,100013,100014,100015,80700,550,554</if_sid>
+    <regex type="pcre2">(?i)(\bcrontab\b(?!\s+-r)|key="lms_cron"|/var/spool/cron|/etc/cron)</regex>
+    <description>Persistence: crontab installation or modification detected (auditd / bashtrap / FIM)</description>
+    <mitre><id>T1053.003</id></mitre>
+    <group>persistence,cron,</group>
+  </rule>
+
+  <!-- ==================================================================== -->
+  <!-- FASE 6 — LATERAL MOVEMENT & DATABASE COLLECTION (14–15)              -->
+  <!-- ==================================================================== -->
+  <rule id="100601" level="12">
+    <if_sid>100012,100013,100014,100015,100017</if_sid>
+    <regex type="pcre2">(?i)^(?!.*\b(DELETE\s+FROM|TRUNCATE|DROP\s+TABLE)\b).*((exe="/usr/bin/(mysql|mariadb|mysqldump)"|cmd=.*\b(mysql|mariadb|mysqldump)\b).*(-p\S+|SHOW\s+|tabUser|__Auth)|,QUERY,[^,]*,'(\s*SHOW\s+(DATABASES|TABLES|GRANTS)|[^']*FROM\s+`?(tabUser|__Auth)`?(?![^']*\bwhere\b)))</regex>
+    <description>MariaDB Enumeration or Credential Dump (tabUser / __Auth) detected</description>
+    <mitre>
+      <id>T1005</id>
+      <id>T1555</id>
+    </mitre>
+    <group>lateral_movement,database_dump,mariadb,</group>
+  </rule>
+
+  <rule id="100602" level="13">
+    <if_sid>100012,100013,100014,100015,100016,86601</if_sid>
+    <regex type="pcre2">(?i)^(?!.*\b(TRUNCATE|DROP\s+(TABLE|DATABASE)|DELETE\s+FROM)\b).*(\b(psql|pg_dump)\b.*(-h|10\.10\.0\.3|skylearn_corp)|pglog\[\d+\] app=(psql|pg_dump)\b|pglog\[\d+\] app=.*user=skylearn_app.*connection authorized.*application_name=(?!skylearn_app\b)|pglog\[\d+\] app=(?!skylearn_app\b).*(pg_catalog\.pg_class|information_schema\.(tables|columns)|SELECT\s+\*\s+FROM\s+(public\.)?(mahasiswa|nilai_akademik|dosen)\b|COPY\s+.*\bTO\s+(STDOUT|'))|"signature_id":9000003)</regex>
+    <description>PostgreSQL Lateral Movement, Credential Reuse, or Data Dump (10.10.0.3, CWE-284)</description>
+    <mitre>
+      <id>T1021</id>
+      <id>T1005</id>
+    </mitre>
+    <group>lateral_movement,database_dump,postgresql,cwe_284,</group>
+  </rule>
+
+  <!-- ==================================================================== -->
+  <!-- FASE 7 — STAGING, ENCRYPTION, EXFIL, DESTRUCTION & EVASION (16–21)   -->
+  <!-- ==================================================================== -->
+  <rule id="100701" level="12">
+    <if_sid>100012,100013,100014,100015,554</if_sid>
+    <regex type="pcre2">(?i)(\b(tar|gzip|zip|7z)\b.*(/tmp/|2F746D702F)|(/srv/lms/tmp/|/snapshots/\d+/fs/tmp/).*\.(tar\.gz|tgz|zip|7z|sql|csv|enc|bin)\b)</regex>
+    <description>Data Staging: archiving or staging dumped files in /tmp (auditd / bashtrap / FIM)</description>
+    <mitre>
+      <id>T1560.001</id>
+      <id>T1074.001</id>
+    </mitre>
+    <group>collection,exfiltration,</group>
+  </rule>
+
+  <rule id="100702" level="15">
+    <if_sid>100012,100013,100014,100015</if_sid>
+    <regex type="pcre2">(?i)(\bopenssl\b.*\benc\b|\bgpg\b.*(-c|--symmetric)|706173733A)</regex>
+    <description>Ransomware Simulation: OpenSSL / GPG file encryption detected (auditd / bashtrap)</description>
+    <mitre><id>T1486</id></mitre>
+    <group>ransomware,impact,</group>
+  </rule>
+
+  <rule id="100703" level="15">
+    <if_sid>100012,100013,100014,100015,4100,86601</if_sid>
+    <regex type="pcre2">(?i)(loot_encrypted|/dev/tcp/[^/\s]+/5555|DPT=5555|\b(cat|dd|base64)\b.*/tmp/\S*\.(bin|enc|gz|tgz|zip|sql|csv)|"signature_id":9000004)</regex>
+    <description>Encrypted Data Exfiltration detected (/tmp staging read / /dev/tcp:5555 / Suricata large transfer)</description>
+    <mitre><id>T1041</id></mitre>
+    <group>exfiltration,c2,</group>
+  </rule>
+
+  <rule id="100704" level="15">
+    <if_sid>100012,100013,100014,100015,100016,100017</if_sid>
+    <regex type="pcre2">(?i)(\bTRUNCATE\s+\w|\bDROP\s+(TABLE|DATABASE|SCHEMA)\b|\bDELETE\s+FROM\s+`?tabUser`?\s+WHERE\s+.*(!=|&lt;&gt;)|\bDELETE\s+FROM\s+\S+\s*(;|'|"|$))</regex>
+    <description>Database Destruction detected (TRUNCATE / DROP / mass DELETE on PostgreSQL or MariaDB)</description>
+    <mitre><id>T1485</id></mitre>
+    <group>impact,data_destruction,</group>
+  </rule>
+
+  <rule id="100705" level="15">
+    <if_sid>100012,100013,100014,100015,554,550</if_sid>
+    <regex type="pcre2">(?i)(RANSOM_NOTE|YOUR DATA HAS BEEN ENCRYPTED|how_to_decrypt|readme_restore)</regex>
+    <description>Ransom Note creation detected (RANSOM_NOTE.txt via bashtrap / auditd / FIM)</description>
+    <mitre><id>T1486</id></mitre>
+    <group>ransomware,impact,</group>
+  </rule>
+
+  <rule id="100706" level="13">
+    <if_sid>100012,100013,100014,100015,80700</if_sid>
+    <regex type="pcre2">(?i)(history\s+-c|HISTFILE=/dev/null|unset\s+HISTFILE|&gt;\s*\S*\.log|worker\.log|web\.error\.log|\bcrontab\s+-r\b|trap\s+-\s+DEBUG|unset\s+PROMPT_COMMAND|\b(rm|shred|unlink)\b.*(/tmp/|2F746D702F|\.log\b)|key="lms_logs")</regex>
+    <description>Defense Evasion (Cover Tracks): history/log clearing, rm /tmp, crontab -r, or trap disable</description>
+    <mitre>
+      <id>T1070.003</id>
+      <id>T1070.002</id>
+    </mitre>
+    <group>defense_evasion,anti_forensics,</group>
+  </rule>
+
+</group>

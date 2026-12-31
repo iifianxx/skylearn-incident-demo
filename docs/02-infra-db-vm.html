@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02: Infrastruktur DB-VM — SkyLearn Lab</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="brand" href="index.html"><span class="dot"></span> SKYLEARN-LAB</a>
+    <nav>
+      <a href="index.html"><span class="n">◆</span> Beranda</a>
+      <div class="nav-sep">Infrastruktur Lab</div>
+      <a href="00-arsitektur.html"><span class="n">00</span> Arsitektur &amp; Topologi</a>
+      <a href="01-infra-lms-vm.html"><span class="n">01</span> Infra — LMS VM</a>
+      <a href="02-infra-db-vm.html" class="active"><span class="n">02</span> Infra — DB VM</a>
+      <div class="nav-sep">3 Sudut Pandang</div>
+      <a href="03-redteam.html"><span class="n">03</span> Penyerang (Red Team)</a>
+      <a href="04-soc.html"><span class="n">04</span> SOC / Blue Team</a>
+      <a href="05-total.html"><span class="n">05</span> Total (Per Langkah)</a>
+      <div class="nav-sep">Distribusi Lab</div>
+      <a href="06-instalasi.html"><span class="n">06</span> Instalasi (OVA)</a>
+    </nav>
+    <div class="side-note">
+      Repo Utama Kelompok 11:<br><strong>github.com/iifianxx/skylearn-incident-demo</strong><br><br>
+      Infrastruktur + Red Team + SOC/Blue Team + Pemetaan Total (67 bukti tangkapan layar).
+    </div>
+  </aside>
+
+  <main>
+    <div class="progress">
+      <span>DB-VM setup</span>
+      <div class="bar"><i id="barFill"></i></div>
+      <span id="barText">0 / 0</span>
+    </div>
+
+    <header class="hero">
+      <div class="kicker">02 &middot; Infrastruktur DB-VM</div>
+      <h1>Pembangunan DB-VM: PostgreSQL 14, pgcrypto, &amp; Isolasi Jaringan</h1>
+      <p>DB-VM (<code>10.10.0.3</code>) menyimpan database akademik <code>skylearn_corp</code> (~5.000 data mahasiswa sintetis &amp; ~30.000 nilai akademik) yang dilindungi enkripsi kolom <code>pgcrypto</code> serta pembatasan jaringan ketat sehingga hanya dapat diakses dari <code>LMS-VM</code>.</p>
+    </header>
+
+    <div class="callout info"><strong>Berkas Terkait di Repositori:</strong> <code>db-vm/setup-postgresql-db-vm.sh</code>, <code>db-vm/generate-seed-mahasiswa.py</code>, dan <code>db-vm/plant-db-creds-on-lms.sh</code>.</div>
+
+    <section id="pg-setup">
+      <div class="sec-head"><span class="sec-num">01</span><h2>Provisioning PostgreSQL &amp; Seed Data Sintetis</h2></div>
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="db1">
+          <div><div class="step-title">Bangun Database <code>skylearn_corp</code> &amp; Enkripsi Kolom <code>pgcrypto</code></div><div class="step-sub">Seluruh data mahasiswa bersifat acak &amp; sintetis untuk latihan perlindungan data pribadi</div></div>
+        </div>
+        <div class="step-body">
+          <div class="codeblock"><div class="code-top"><span>Terminal · DB-VM (10.10.0.3 — Provisioning PostgreSQL &amp; Seed 5.000 Mahasiswa Sintetis)</span><button class="copy-btn">Copy</button></div><pre><code>cd db-vm
+sudo bash setup-postgresql-db-vm.sh
+python3 generate-seed-mahasiswa.py
+psql -U postgres -d skylearn_corp -f seed_mahasiswa.sql</code></pre></div>
+          <ul>
+            <li>Tabel <strong><code>mahasiswa</code></strong> (&plusmn;5.000 baris): menyimpan NIM, nama, prodi, surel, serta kolom terenkripsi AES-256 (<code>ipk_enc</code>, <code>tgl_lahir_enc</code>).</li>
+            <li>Tabel <strong><code>nilai_akademik</code></strong> (&plusmn;30.000 baris) dan <strong><code>dosen</code></strong> (&plusmn;100 baris).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="pg-isolation">
+      <div class="sec-head"><span class="sec-num">02</span><h2>Isolasi Jaringan &amp; Telemetri <code>pglog</code> ke Wazuh</h2></div>
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="db2">
+          <div><div class="step-title">Konfigurasi <code>pg_hba.conf</code>, UFW, dan <code>log_statement = 'all'</code></div><div class="step-sub">Merekam penyalahgunaan akun <code>skylearn_app</code> (Rule <code>100602</code>) dan perintah <code>TRUNCATE</code> (Rule <code>100704</code>)</div></div>
+        </div>
+        <div class="step-body">
+          <div class="codeblock"><div class="code-top"><span>postgresql.conf &amp; pg_hba.conf (Audit Logging + Pembatasan Host)</span><button class="copy-btn">Copy</button></div><pre><code># postgresql.conf — rekam seluruh koneksi &amp; statement untuk Wazuh Parent Rule 100016
+log_connections = on
+log_disconnections = on
+log_statement = &#x27;all&#x27;
+
+# pg_hba.conf — hanya izinkan autentikasi dari LMS-VM (10.10.0.10)
+host    skylearn_corp   skylearn_app   10.10.0.10/32   md5</code></pre></div>
+          <p>Dengan konfigurasi ini, koneksi langsung dari mesin Kali (<code>10.10.0.5</code>) ke port <code>5432</code> ditolak oleh UFW/<code>pg_hba.conf</code>, sementara setiap eksekusi <code>psql</code> / <code>pg_dump</code> maupun <code>TRUNCATE</code> dari hasil pivot container LMS tercatat lengkap pada <code>pglog</code> dan dikirim ke Wazuh Manager.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="pager">
+      <a href="01-infra-lms-vm.html">&larr; 01 &middot; Infrastruktur LMS-VM</a>
+      <a href="03-redteam.html">03 &middot; Sudut Pandang Penyerang (Red Team) &rarr;</a>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

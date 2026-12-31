@@ -101,7 +101,7 @@
       var h = sec.querySelector('.sec-head h2') || sec.querySelector('h2');
       if(h) items.push({ id: sec.id, text: h.textContent.trim() });
     });
-    if(/^0[1-4]-/.test(pageKey)){
+    if(/^0[0-6]-/.test(pageKey)){
       var stageSecs = secs.filter(function(sec){ return !!sec.querySelector('.sec-head h2'); });
       stageSecs.forEach(function(sec, i){
         var head = sec.querySelector('.sec-head');

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00: Arsitektur &amp; Topologi Lab — SkyLearn LMS</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="brand" href="index.html"><span class="dot"></span> SKYLEARN-LAB</a>
+    <nav>
+      <a href="index.html"><span class="n">◆</span> Beranda</a>
+      <div class="nav-sep">Infrastruktur Lab</div>
+      <a href="00-arsitektur.html" class="active"><span class="n">00</span> Arsitektur &amp; Topologi</a>
+      <a href="01-infra-lms-vm.html"><span class="n">01</span> Infra — LMS VM</a>
+      <a href="02-infra-db-vm.html"><span class="n">02</span> Infra — DB VM</a>
+      <div class="nav-sep">3 Sudut Pandang</div>
+      <a href="03-redteam.html"><span class="n">03</span> Penyerang (Red Team)</a>
+      <a href="04-soc.html"><span class="n">04</span> SOC / Blue Team</a>
+      <a href="05-total.html"><span class="n">05</span> Total (Per Langkah)</a>
+      <div class="nav-sep">Distribusi Lab</div>
+      <a href="06-instalasi.html"><span class="n">06</span> Instalasi (OVA)</a>
+    </nav>
+    <div class="side-note">
+      Repo Utama Kelompok 11:<br><strong>github.com/iifianxx/skylearn-incident-demo</strong><br><br>
+      Infrastruktur + Red Team + SOC/Blue Team + Pemetaan Total (67 bukti tangkapan layar).
+    </div>
+  </aside>
+
+  <main>
+    <div class="progress">
+      <span>Arsitektur progress</span>
+      <div class="bar"><i id="barFill"></i></div>
+      <span id="barText">0 / 0</span>
+    </div>
+
+    <header class="hero">
+      <div class="kicker">00 &middot; Arsitektur &amp; Topologi</div>
+      <h1>Arsitektur Lab &amp; Segmentasi Jaringan SkyLearn LMS</h1>
+      <p>Lingkungan lab mensimulasikan portal e-learning <strong>SkyLearn LMS Universitas XYZ</strong> yang terhubung ke server database akademik terpisah dan dipantau penuh oleh <strong>Wazuh SIEM</strong> untuk skenario insiden <code>INC-20261214-001</code>.</p>
+    </header>
+
+    <section id="zones">
+      <div class="sec-head"><span class="sec-num">01</span><h2>Tiga Zona Jaringan &amp; Alur Komunikasi</h2></div>
+      <div class="codeblock"><div class="code-top"><span>Diagram Arsitektur 3 Zona &amp; Aliran Telemetri</span><button class="copy-btn">Copy</button></div><pre><code>ZONA PENYERANG                 ZONA APLIKASI (LMS-VM)                  ZONA DATA (DB-VM)
++-----------------+  HTTP :80  +-------------------------+  psql:5432  +-----------------------+
+| Kali Linux      | ---------&gt; | Nginx + ModSecurity WAF | ----------&gt; | PostgreSQL 14         |
+| 10.10.0.5       |            |   -&gt; Frappe LMS (:8000) |             | skylearn_corp (10.10.0.3)
+|                 | &lt;--------- |   -&gt; MariaDB (tabUser)  |             | 5.000 mhs, 30.000 nilai|
+| Listener :4444  |  C2 / Exfil| 192.168.43.159 / .0.10  |             | pgcrypto AES-256      |
+| Listener :5555  | &lt;========= +------------+------------+             +-----------+-----------+
++-----------------+                         | Wazuh Agent (lms-vm)                 | Wazuh Agent (db-vm)
+                                            +------------------+-------------------+
+                                                               v
+                                            +--------------------------------------+
+                                            | Wazuh SIEM Manager (wazuh-alerts-*)  |
+                                            | Parent 100011-100017 -&gt; 100100-100706|
+                                            +--------------------------------------+</code></pre></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Aset / Mesin</th><th>Alamat IP Operasional</th><th>Peran &amp; Layanan Utama</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Kali Linux (Attacker)</strong></td><td><code>10.10.0.5</code> (Host-Only)</td><td>Mesin uji penetrasi (21 langkah Kill Chain) serta penerima sesi C2 (<code>:4444</code>) dan kanal eksfiltrasi (<code>:5555</code>).</td></tr>
+            <tr><td><strong>LMS-VM (Application)</strong></td><td><code>10.10.0.10</code> (Host-Only)<br><code>192.168.43.159</code> / Bridged Lab</td><td>Reverse proxy Nginx + WAF ModSecurity (mode <code>DetectionOnly</code> JSON), container <code>lms-frappe-1</code> (site <code>lms.localhost</code>), <code>mariadb</code> (tabel akun <code>tabUser</code> &amp; <code>__Auth</code>), dan <code>redis</code>.</td></tr>
+            <tr><td><strong>DB-VM (Academic Data)</strong></td><td><code>10.10.0.3</code> (Host-Only Internal)</td><td>PostgreSQL 14 + <code>pgcrypto</code> (database <code>skylearn_corp</code>: ~5.000 mahasiswa, ~30.000 nilai akademik, ~100 dosen). Hanya menerima koneksi port <code>5432</code> dari <code>LMS-VM</code>.</td></tr>
+            <tr><td><strong>Wazuh SIEM</strong></td><td>Wazuh Manager &amp; Dashboard</td><td>Mengumpulkan 9 jalur telemetri dari agent <code>LMS-VM</code> dan <code>DB-VM</code> pada indeks <code>wazuh-alerts-*</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info"><strong>Catatan Konvensi IP pada Bukti Run:</strong> Selama pengujian lab digunakan jaringan Host-Only (<code>10.10.0.0/24</code>) serta interface Bridged/manajemen lab (<code>192.168.43.159</code> / <code>10.10.206.21</code> menuju <code>LMS-VM</code>). Seluruh trafik HTTP masuk ke stack WAF + Frappe yang sama pada <code>LMS-VM</code>, sedangkan komunikasi internal ke database akademik selalu melalui <code>10.10.0.3:5432</code>.</div>
+    </section>
+
+    <section id="root-vulns">
+      <div class="sec-head"><span class="sec-num">02</span><h2>Desain Rantai Kerentanan &amp; Segmentasi</h2></div>
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="ar1">
+          <div><div class="step-title">Pahami Mengapa Serangan Harus Melewati 3 Celah Berantai + Pivot</div><div class="step-sub">Setiap lapisan kontrol memaksa pelaku meninggalkan jejak di jalur telemetri yang berbeda</div></div>
+        </div>
+        <div class="step-body">
+          <ol>
+            <li><strong>CWE-200 (Information Disclosure):</strong> Endpoint <code>/api/method/lms.lms.api.get_lms_settings</code> dapat diakses tamu (<code>allow_guest=True</code>) dan membocorkan format akun serta sandi bawaan mahasiswa (Langkah 06 &rarr; 07).</li>
+            <li><strong>CWE-285 (Broken Access Control &mdash; Mass Assignment):</strong> Akun mahasiswa biasa belum bisa membuka fitur pembuatan PDF laporan, sehingga pelaku memanipulasi atribut <code>roles</code> pada <code>update_profile_settings</code> untuk naik menjadi <code>Instructor</code> (Langkah 08).</li>
+            <li><strong>CVE-2019-8341 / CWE-1336 (Jinja2 SSTI pada Laporan Akademik):</strong> Fitur penyimpanan draft &amp; pembuatan PDF laporan merender judul laporan secara langsung tanpa <code>SandboxedEnvironment</code>, membuka jalan eksekusi kode di dalam container <code>lms-frappe-1</code> (Langkah 09 &rarr; 10).</li>
+            <li><strong>CWE-312 &amp; CWE-284 (Pivot Database):</strong> Karena <code>DB-VM (10.10.0.3)</code> menolak akses langsung dari Kali melalui <code>pg_hba.conf</code> dan UFW, pelaku wajib memanen kredensial dari <code>sites/lms.localhost/site_config.json</code> di dalam container LMS terlebih dahulu sebelum melakukan <em>lateral movement</em> ke PostgreSQL (Langkah 12 &rarr; 15).</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <div class="pager">
+      <a href="index.html">&larr; Beranda</a>
+      <a href="01-infra-lms-vm.html">01 &middot; Infrastruktur LMS-VM &rarr;</a>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

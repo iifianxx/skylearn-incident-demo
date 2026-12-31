@@ -1,11 +1,11 @@
-# Panduan 02: Sudut Pandang SOC / Blue Team — Alert to Recovery (SkyLearn LMS)
+# 04 — Sudut Pandang SOC / Blue Team — Alert to Recovery (SkyLearn LMS)
 
-Versi Markdown agar dapat dibaca langsung di GitHub. Versi web interaktif (lengkap dengan checklist progres, tombol Copy, pencarian navigasi, dan TOC kanan) tersedia di **[02-soc.html](02-soc.html)**.
+Versi Markdown agar dapat dibaca langsung di GitHub. Versi web interaktif (lengkap dengan checklist progres, tombol Copy, pencarian navigasi, dan TOC kanan) tersedia di **[04-soc.html](04-soc.html)**.
 
 > **Tiket Eskalasi Insiden — `INC-20261214-001` (Senin, 14 Desember 2026 · ~14:05 WIB):**
 > Helpdesk IT Universitas XYZ menerima laporan serentak bahwa mahasiswa tidak dapat login ke portal **SkyLearn LMS** dengan pesan *"Email atau kata sandi salah"* meskipun tidak pernah mengganti kata sandi, disusul laporan bahwa data akademik tidak lagi tampil. Investigasi dilakukan murni dari sisi SOC melalui **Wazuh SIEM** dan akuisisi forensik 2 VM berbasis **NIST SP 800-61 Rev. 3**.
 
-Navigasi: [00 Overview](index.md) · [01 Penyerang (Red Team)](01-attacker.md) · **02 SOC / Blue Team** · [03 Total Per Langkah](03-total.md)
+Navigasi: [00 Arsitektur](00-arsitektur.md) · [03 Penyerang (Red Team)](03-redteam.md) · **04 SOC / Blue Team** · [05 Total Per Langkah](05-total.md) · [06 Instalasi OVA](06-instalasi.md)
 
 ## Roadmap Singkat (6 Tahap)
 

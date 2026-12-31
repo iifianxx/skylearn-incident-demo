@@ -3,103 +3,99 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SkyLearn LMS Incident Lab — Overview &amp; Setup</title>
+<title>SkyLearn Lab — Dokumentasi Terpadu</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <div class="layout">
   <aside>
-    <a class="brand" href="index.html"><span class="dot"></span> SKYLEARN-INCIDENT</a>
+    <a class="brand" href="index.html"><span class="dot"></span> SKYLEARN-LAB</a>
     <nav>
-      <a href="index.html" class="active"><span class="n">00</span> Overview &amp; Arsitektur</a>
-      <div class="nav-sep">Sudut Pandang</div>
-      <a href="01-attacker.html"><span class="n">01</span> Penyerang (Red Team)</a>
-      <a href="02-soc.html"><span class="n">02</span> SOC / Blue Team</a>
-      <a href="03-total.html"><span class="n">03</span> Total (Per Langkah)</a>
+      <a href="index.html" class="active"><span class="n">◆</span> Beranda</a>
+      <div class="nav-sep">Infrastruktur Lab</div>
+      <a href="00-arsitektur.html"><span class="n">00</span> Arsitektur &amp; Topologi</a>
+      <a href="01-infra-lms-vm.html"><span class="n">01</span> Infra — LMS VM</a>
+      <a href="02-infra-db-vm.html"><span class="n">02</span> Infra — DB VM</a>
+      <div class="nav-sep">3 Sudut Pandang</div>
+      <a href="03-redteam.html"><span class="n">03</span> Penyerang (Red Team)</a>
+      <a href="04-soc.html"><span class="n">04</span> SOC / Blue Team</a>
+      <a href="05-total.html"><span class="n">05</span> Total (Per Langkah)</a>
+      <div class="nav-sep">Distribusi Lab</div>
+      <a href="06-instalasi.html"><span class="n">06</span> Instalasi (OVA)</a>
     </nav>
     <div class="side-note">
-      Repo: <strong>github.com/iifianxx/skylearn-incident-demo</strong><br><br>
-      Ikuti panduan ini langkah demi langkah. Progres centang tersimpan otomatis di browser.
+      Repo Utama Kelompok 11:<br><strong>github.com/iifianxx/skylearn-incident-demo</strong><br><br>
+      Infrastruktur + Red Team + SOC/Blue Team + Pemetaan Total (67 bukti tangkapan layar).
     </div>
   </aside>
 
   <main>
     <div class="progress">
-      <span>Overview progress</span>
+      <span>Beranda</span>
       <div class="bar"><i id="barFill"></i></div>
       <span id="barText">0 / 0</span>
     </div>
 
     <header class="hero">
-      <div class="kicker">Lab &amp; Incident Guide &middot; SkyLearn LMS Universitas XYZ</div>
-      <h1>Dokumentasi Skenario Insiden Siber SkyLearn LMS</h1>
-      <p>Dokumentasi teknis end-to-end simulasi serangan dan penanganan insiden siber (Tiket <code>INC-20261214-001</code> &middot; 14 Desember 2026) yang disajikan dalam tiga sudut pandang komplementer: <strong>Penyerang (Red Team)</strong>, <strong>SOC / Blue Team</strong>, dan <strong>Total (Pemetaan Per Langkah)</strong>.</p>
+      <div class="kicker">PKL BSSN &middot; Dit. KSS PM &middot; Kelompok 11 Poltek SSN</div>
+      <h1>SkyLearn Cyber Kill Chain &amp; Incident Response Lab</h1>
+      <p>Dokumentasi end-to-end satu lingkungan lab utuh pada <strong>SkyLearn LMS Universitas XYZ</strong> (Tiket Insiden <code>INC-20261214-001</code> &middot; 14 Desember 2026) &mdash; mencakup pembangunan infrastruktur 2 VM, distribusi OVA, serta tiga sudut pandang lengkap: <strong>Penyerang (Red Team)</strong>, <strong>SOC / Blue Team</strong>, dan <strong>Total Per Langkah</strong> dengan 67 bukti tangkapan layar nyata.</p>
     </header>
 
-    <div class="callout info"><strong>Cara membaca panduan ini:</strong> buka langsung <code>docs/index.html</code> di browser (atau melalui GitHub Pages) untuk menikmati fitur checklist progres, tombol <em>Copy</em> pada setiap command/DQL, pencarian halaman, dan daftar isi interaktif di sisi kanan. Versi Markdown (<code>docs/*.md</code>) juga tersedia agar seluruh halaman tetap terbaca rapi langsung di GitHub.</div>
+    <div class="callout info">
+      <strong>Satu Repositori Terpadu:</strong> seluruh berkas provisioning (<code>lms-vm/</code>, <code>db-vm/</code>), aturan deteksi SIEM (<code>lms-vm/wazuh/local_rules.xml</code>), skrip forensik &amp; pemulihan (<code>scripts/</code>), serta panduan HTML interaktif berada langsung di dalam repositori ini.
+    </div>
 
     <section id="perspectives">
-      <div class="sec-head"><span class="sec-num">00</span><h2>Empat Halaman Dokumentasi</h2></div>
+      <div class="sec-head"><span class="sec-num">01</span><h2>Tiga Sudut Pandang Utama</h2></div>
       <div class="cards">
-        <a class="card" href="index.html">
-          <div class="card-num">HALAMAN 00 &middot; OVERVIEW</div>
-          <h3>Overview &amp; Arsitektur Lab</h3>
-          <p>Konteks insiden <code>INC-20261214-001</code>, topologi jaringan 3 VM, 9 jalur telemetri Wazuh SIEM, dan daftar skrip operasional.</p>
+        <a class="card" href="03-redteam.html">
+          <div class="card-num">03 &middot; SUDUT PANDANG PENYERANG</div>
+          <h3>Red Team (21 Langkah Kill Chain)</h3>
+          <p>Alur eksploitasi murni dari sisi penyerang dalam 7 fase (CWE-200 &rarr; CWE-285 BAC &rarr; CVE-2019-8341 SSTI Laporan PDF &rarr; Pivot DB &rarr; Exfil &amp; Destruction) lengkap dengan 25 tangkapan layar eksekusi.</p>
         </a>
-        <a class="card" href="01-attacker.html">
-          <div class="card-num">HALAMAN 01 &middot; RED TEAM</div>
-          <h3>Sudut Pandang Penyerang</h3>
-          <p>Alur serangan penuh 7 fase Cyber Kill Chain (21 langkah): Recon &rarr; CWE-200 &rarr; BAC &rarr; SSTI RCE &rarr; DB Dump &rarr; Exfil &amp; Destruction.</p>
+        <a class="card" href="04-soc.html">
+          <div class="card-num">04 &middot; SUDUT PANDANG SOC</div>
+          <h3>Blue Team (Alert to Recovery)</h3>
+          <p>Playbook NIST SP 800-61 Rev. 3: investigasi DQL 21 Rule Wazuh + 42 tangkapan layar Discover &amp; XML, akuisisi RAM/Disk 2 VM + Autopsy, patching 3 celah, recovery DB, retest, &amp; UU PDP.</p>
         </a>
-        <a class="card" href="02-soc.html">
-          <div class="card-num">HALAMAN 02 &middot; BLUE TEAM (LENGKAP)</div>
-          <h3>Sudut Pandang SOC / CSIRT</h3>
-          <p>Playbook NIST SP 800-61 Rev. 3: investigasi DQL 21 Rule Wazuh, akuisisi RAM/Disk 2 VM &amp; Autopsy, patching 3 celah, recovery, &amp; UU PDP.</p>
-        </a>
-        <a class="card" href="03-total.html">
-          <div class="card-num">HALAMAN 03 &middot; PURPLE VIEW</div>
-          <h3>Sudut Pandang Total (Per Langkah)</h3>
-          <p>Pemetaan berdampingan Langkah 01&ndash;21: setiap command penyerang disandingkan langsung dengan Rule Wazuh &amp; sumber log yang menangkapnya.</p>
+        <a class="card" href="05-total.html">
+          <div class="card-num">05 &middot; SUDUT PANDANG TOTAL</div>
+          <h3>Penyerang vs SOC (Per Langkah)</h3>
+          <p>Pemetaan berdampingan Langkah 01&ndash;21: setiap aksi &amp; bukti layar penyerang disandingkan langsung 1-lawan-1 dengan Rule Wazuh, sumber telemetri, dan bukti deteksi SIEM.</p>
         </a>
       </div>
     </section>
 
-    <section id="architecture">
-      <div class="sec-head"><span class="sec-num">01</span><h2>Topologi &amp; Arsitektur Lingkungan Lab</h2></div>
-      <div class="topology">
-        <div class="net c2">
-          <h4>Attacker Zone <span class="badge">External / Kali</span></h4>
-          <div class="node"><b>Kali Linux Attacker</b><span>10.10.0.5 (C2 :4444, Exfil :5555)</span></div>
-          <div class="node"><b>Tools</b><span>nmap, whatweb, nikto, gobuster, ffuf, nc</span></div>
-        </div>
-        <div class="net target">
-          <h4>Application Zone <span class="badge">LMS-VM</span></h4>
-          <div class="node"><b>SkyLearn LMS Host</b><span>192.168.43.159 / 10.10.0.10 (Agent: lms-vm)</span></div>
-          <div class="node"><b>Nginx + ModSecurity WAF</b><span>nginx-access.log &amp; waf-audit.log</span></div>
-          <div class="node"><b>Docker: lms-frappe-1 &amp; mariadb</b><span>Frappe LMS + tabUser/__Auth DB</span></div>
-        </div>
-        <div class="net edge">
-          <h4>Internal DB &amp; SOC Zone <span class="badge">DB-VM &amp; SIEM</span></h4>
-          <div class="node"><b>PostgreSQL Academic DB</b><span>10.10.0.3 (skylearn_corp: 5k mhs, 30k nilai)</span></div>
-          <div class="node"><b>Wazuh SIEM + Suricata IDS</b><span>wazuh-alerts-* (Custom Rules 100100&ndash;100706)</span></div>
-          <div class="node"><b>Forensic Workstation</b><span>PowerShell Acquisition + Autopsy</span></div>
-        </div>
+    <section id="infra-guides">
+      <div class="sec-head"><span class="sec-num">02</span><h2>Infrastruktur &amp; Deployment Lab</h2></div>
+      <div class="cards">
+        <a class="card" href="00-arsitektur.html">
+          <div class="card-num">00 &middot; ARSITEKTUR</div>
+          <h3>Topologi &amp; Alur Jaringan</h3>
+          <p>Tiga zona jaringan (Penyerang, Aplikasi LMS-VM, Data DB-VM) beserta 9 jalur telemetri ke Wazuh Manager.</p>
+        </a>
+        <a class="card" href="01-infra-lms-vm.html">
+          <div class="card-num">01 &middot; LMS-VM</div>
+          <h3>Stack Docker, WAF &amp; 3 Celah Lab</h3>
+          <p>Konfigurasi Nginx + ModSecurity JSON Audit (DetectionOnly), Frappe LMS (<code>lms.localhost</code>), MariaDB, dan Redis.</p>
+        </a>
+        <a class="card" href="02-infra-db-vm.html">
+          <div class="card-num">02 &middot; DB-VM</div>
+          <h3>PostgreSQL + pgcrypto &amp; Segmentasi</h3>
+          <p>Skema 5.000 mahasiswa &amp; 30.000 nilai terenkripsi AES-256, pembatasan <code>pg_hba.conf</code>/UFW, dan audit <code>pglog</code>.</p>
+        </a>
+        <a class="card" href="06-instalasi.html">
+          <div class="card-num">06 &middot; DEPLOY OVA</div>
+          <h3>Instalasi OVA Tinggal Pakai</h3>
+          <p>Panduan import VirtualBox appliance (<code>LMS-VM.ova</code>, <code>DB-VM.ova</code>, <code>Kali.ova</code>) maupun build manual dari skrip.</p>
+        </a>
       </div>
-    </section>
-
-    <section id="repo-files">
-      <div class="sec-head"><span class="sec-num">02</span><h2>Struktur Repositori &amp; Skrip</h2></div>
-      <ul class="clean">
-        <li><strong><code>docs/02-soc.html</code> &amp; <code>docs/02-soc.md</code></strong> &mdash; Panduan lengkap operasional SOC / Blue Team (21 Rule Wazuh + 42 tangkapan layar deteksi &amp; rule XML + forensik + remediasi).</li>
-        <li><strong><code>docs/01-attacker.html</code> &amp; <code>docs/03-total.html</code></strong> &mdash; Halaman sudut pandang Red Team dan matriks gabungan Purple Team per langkah (Langkah 01&ndash;21).</li>
-        <li><strong><code>scripts/akuisisi_forensik_2vm_autopsy.ps1</code></strong> &mdash; Skrip akuisisi otomatis RAM (<code>.lime.gz</code>) dan citra disk <code>ext4</code> (<code>.img</code>) untuk 2 VM beserta verifikasi ganda SHA-256 &amp; Chain of Custody.</li>
-        <li><strong><code>scripts/respond_recover_skylearn.sh</code></strong> &mdash; Skrip Containment UFW, Eradication backdoor/ransom note, Hardening 3 celah aplikasi, rotasi kredensial, dan verifikasi layanan.</li>
-      </ul>
     </section>
 
     <div class="pager">
       <span></span>
-      <a href="02-soc.html">Mulai dari Panduan Lengkap SOC / Blue Team (02) &rarr;</a>
+      <a href="00-arsitektur.html">Mulai dari 00 &middot; Arsitektur &amp; Topologi &rarr;</a>
     </div>
   </main>
 </div>

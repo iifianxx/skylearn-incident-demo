@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01: Infrastruktur LMS-VM — SkyLearn Lab</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="brand" href="index.html"><span class="dot"></span> SKYLEARN-LAB</a>
+    <nav>
+      <a href="index.html"><span class="n">◆</span> Beranda</a>
+      <div class="nav-sep">Infrastruktur Lab</div>
+      <a href="00-arsitektur.html"><span class="n">00</span> Arsitektur &amp; Topologi</a>
+      <a href="01-infra-lms-vm.html" class="active"><span class="n">01</span> Infra — LMS VM</a>
+      <a href="02-infra-db-vm.html"><span class="n">02</span> Infra — DB VM</a>
+      <div class="nav-sep">3 Sudut Pandang</div>
+      <a href="03-redteam.html"><span class="n">03</span> Penyerang (Red Team)</a>
+      <a href="04-soc.html"><span class="n">04</span> SOC / Blue Team</a>
+      <a href="05-total.html"><span class="n">05</span> Total (Per Langkah)</a>
+      <div class="nav-sep">Distribusi Lab</div>
+      <a href="06-instalasi.html"><span class="n">06</span> Instalasi (OVA)</a>
+    </nav>
+    <div class="side-note">
+      Repo Utama Kelompok 11:<br><strong>github.com/iifianxx/skylearn-incident-demo</strong><br><br>
+      Infrastruktur + Red Team + SOC/Blue Team + Pemetaan Total (67 bukti tangkapan layar).
+    </div>
+  </aside>
+
+  <main>
+    <div class="progress">
+      <span>LMS-VM setup</span>
+      <div class="bar"><i id="barFill"></i></div>
+      <span id="barText">0 / 0</span>
+    </div>
+
+    <header class="hero">
+      <div class="kicker">01 &middot; Infrastruktur LMS-VM</div>
+      <h1>Pembangunan LMS-VM: Docker Stack, WAF JSON Audit, &amp; Agen Wazuh</h1>
+      <p>LMS-VM (<code>10.10.0.10</code> / <code>192.168.43.159</code>) menjalankan aplikasi Frappe LMS (site <code>lms.localhost</code>) di belakang reverse proxy <strong>Nginx + ModSecurity CRS</strong> dalam mode <code>DetectionOnly</code> agar seluruh payload HTTP POST terekam utuh bagi Wazuh SIEM.</p>
+    </header>
+
+    <div class="callout info"><strong>Berkas Terkait di Repositori:</strong> <code>lms-vm/docker-compose.yml</code>, <code>lms-vm/init.sh</code>, <code>lms-vm/coraza/modsec-audit-json.conf</code>, <code>lms-vm/wazuh/local_rules.xml</code>, dan <code>db-vm/plant-db-creds-on-lms.sh</code>.</div>
+
+    <section id="docker-stack">
+      <div class="sec-head"><span class="sec-num">01</span><h2>Stack Docker 4 Layanan</h2></div>
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="lm1">
+          <div><div class="step-title">Jalankan Stack WAF, Frappe (<code>lms.localhost</code>), MariaDB, &amp; Redis</div><div class="step-sub">WAF meneruskan trafik port 80 ke Frappe (:8000) sekaligus menulis audit JSON ke <code>/var/log/lms-web/waf-audit.log</code></div></div>
+        </div>
+        <div class="step-body">
+          <div class="codeblock"><div class="code-top"><span>lms-vm/docker-compose.yml (Potongan Konfigurasi WAF &amp; Frappe)</span><button class="copy-btn">Copy</button></div><pre><code>waf:
+  image: owasp/modsecurity-crs:nginx-alpine
+  environment:
+    - MODSEC_RULE_ENGINE=DetectionOnly   # Mode deteksi: tidak memblokir, mencatat JSON audit
+    - BACKEND=http://frappe:8000
+  ports:
+    - &quot;80:8080&quot;
+
+frappe:
+  image: lms-frappe:xyz
+  command: bash /workspace/init.sh       # Menjalankan site lms.localhost</code></pre></div>
+          <p>Nyalakan layanan dan daftarkan objek koneksi <code>academic_db</code> ke dalam <code>sites/lms.localhost/site_config.json</code>:</p>
+          <div class="codeblock"><div class="code-top"><span>Terminal · LMS-VM (Menyalakan Stack &amp; Mendaftarkan Koneksi Academic DB)</span><button class="copy-btn">Copy</button></div><pre><code>cd lms-vm
+docker compose up -d
+bash ../db-vm/plant-db-creds-on-lms.sh</code></pre></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="waf-telemetry">
+      <div class="sec-head"><span class="sec-num">02</span><h2>Konfigurasi WAF JSON &amp; 8 Jalur Telemetri Host</h2></div>
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="lm2">
+          <div><div class="step-title">Pasang Custom Rule ModSecurity (<code>10701</code> BAC &amp; <code>10710</code> SSTI) + Agen Wazuh</div><div class="step-sub">Menjembatani blind spot Nginx access log yang tidak menyimpan isi body JSON POST</div></div>
+        </div>
+        <div class="step-body">
+          <p>Berkas <code>lms-vm/coraza/modsec-audit-json.conf</code> mengaktifkan format log JSON (dibaca oleh Parent Rule Wazuh <code>100011</code>) serta menambahkan dua deteksi aplikasi:</p>
+          <ul>
+            <li><strong>ModSecurity Rule <code>10701/10702</code>:</strong> menandai pengiriman atribut <code>"roles"</code> pada body JSON <code>update_profile_settings</code> &rarr; memicu Wazuh Rule <strong><code>100301</code></strong> (CWE-285).</li>
+            <li><strong>ModSecurity Rule <code>10710</code> (+ CRS <code>934180/934200</code>):</strong> menandai sintaks template Jinja2 (<code>{{</code> / <code>{%</code>) pada fitur Laporan Akademik (<code>save_report_draft</code> / <code>generate_pdf_report</code>) &rarr; memicu Wazuh Rule <strong><code>100401</code></strong> (CVE-2019-8341).</li>
+          </ul>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Sumber Telemetri LMS-VM</th><th>Parent Rule Wazuh</th><th>Cakupan Deteksi Child Rule</th></tr></thead>
+              <tbody>
+                <tr><td>Nginx Access Log</td><td><code>31100, 31101, 31104, 31108, 31151</code></td><td>Recon (<code>100103&ndash;100109</code>), Info Disclosure (<code>100107</code>), korelasi login (<code>100201/100202</code>)</td></tr>
+                <tr><td>WAF ModSecurity (<code>waf-audit.log</code>)</td><td><code>100011</code></td><td>Probe scanner HTTP, BAC Mass Assignment (<code>100301</code>), payload SSTI di body POST (<code>100401</code>)</td></tr>
+                <tr><td>Linux Auditd (teks &amp; HEX)</td><td><code>100012, 100013, 80700</code></td><td>RCE/Reverse shell (<code>100402</code>), recon internal (<code>100501</code>), baca <code>site_config.json</code> (<code>100502</code>), OpenSSL (<code>100702</code>), cover tracks (<code>100706</code>)</td></tr>
+                <tr><td>Container Bash Trap (<code>lms-bashtrap</code>)</td><td><code>100014, 100015</code></td><td>Seluruh perintah interaktif di dalam shell container <code>lms-frappe-1</code></td></tr>
+                <tr><td>Firewall Host Egress &amp; UFW</td><td><code>4100</code></td><td>Blokir port scan (<code>100100/100101</code>), koneksi keluar C2 <code>:4444</code> (<code>100402</code>) &amp; eksfiltrasi <code>:5555</code> (<code>100703</code>)</td></tr>
+                <tr><td>Suricata IDS (<code>eve.json</code>)</td><td><code>86601</code></td><td>Signature trafik reverse shell, pivot PostgreSQL, dan transfer besar eksfiltrasi</td></tr>
+                <tr><td>Wazuh FIM (Syscheck)</td><td><code>550, 554</code></td><td>Perubahan <code>crontab</code> (<code>100503</code>), arsip staging <code>/tmp</code> (<code>100701</code>), dan <code>RANSOM_NOTE.txt</code> (<code>100705</code>)</td></tr>
+                <tr><td>MariaDB Server Audit</td><td><code>100017</code></td><td>Enumerasi/dump penuh <code>tabUser</code> &amp; <code>__Auth</code> (<code>100601</code>) serta penghapusan massal akun (<code>100704</code>)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="pager">
+      <a href="00-arsitektur.html">&larr; 00 &middot; Arsitektur &amp; Topologi</a>
+      <a href="02-infra-db-vm.html">02 &middot; Infrastruktur DB-VM &rarr;</a>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>
