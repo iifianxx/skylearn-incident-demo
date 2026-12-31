@@ -1,65 +1,28 @@
-# DB VM Setup (10.10.0.3)
+# DB-VM Setup — PostgreSQL 14 + pgcrypto (`10.10.0.3`)
 
-## Spesifikasi VM
-- OS: Ubuntu Server 22.04 LTS
-- IP: 10.10.0.3 (Host-Only Network #5)
-- RAM: 2GB (cukup untuk MariaDB)
-- Username: vm2 (atau sesuai setup)
+Direktori ini berisi skrip provisioning server database akademik **Universitas XYZ (`skylearn_corp`)** untuk skenario **`INC-20261214-001`**.
 
-## Langkah Setup
+## Spesifikasi & Skema Database
 
-### 1. Buat VM di VirtualBox
-- Base Memory: 2048 MB
-- Network: Host-Only Adapter #5 (10.10.0.3)
-- Storage: 20GB
+- **OS & Engine:** Ubuntu Server 22.04 LTS · PostgreSQL 14 + ekstensi `pgcrypto` (AES-256)
+- **IP Operasional:** `10.10.0.3` (Host-Only Network `10.10.0.0/24`)
+- **Database / User Aplikasi:** `skylearn_corp` / `skylearn_app`
+- **Tabel Akademik Sintetis:**
+  - `mahasiswa` (`5.000` baris, email `@student.univ-xyz.ac.id`, kolom `ipk_enc` & `tgl_lahir_enc` terenkripsi `bytea`)
+  - `nilai_akademik` (`30.000` baris, kolom `nilai_angka_enc` & `nilai_huruf_enc` terenkripsi `bytea`)
+  - `dosen` (`100` baris, kolom `gaji_enc` & `mk_enc` terenkripsi `bytea`)
 
-### 2. Set IP Statis di VM
+## Langkah Provisioning
+
 ```bash
-sudo nano /etc/netplan/00-installer-config.yaml
-```
-```yaml
-network:
-  ethernets:
-    enp0s3:
-      dhcp4: no
-      addresses: [10.10.0.3/24]
-      gateway4: 10.10.0.1
-  version: 2
-```
-```bash
-sudo netplan apply
+# 1. Di DB-VM (10.10.0.3): install PostgreSQL, aktifkan pglog untuk Wazuh, & seed data sintetis
+sudo bash setup-postgresql-db-vm.sh
+
+# 2. Di LMS-VM (10.10.0.10): daftarkan koneksi academic_db ke sites/lms.localhost/site_config.json
+bash plant-db-creds-on-lms.sh
 ```
 
-### 3. Jalankan Setup Script
-```bash
-scp setup-db-vm.sh vm2@10.10.0.3:/home/vm2/
-ssh vm2@10.10.0.3
-sudo bash setup-db-vm.sh
-```
+## Kontrol Akses & Telemetri Wazuh
 
-### 4. Plant Credential di LMS VM
-```bash
-scp plant-db-creds-on-lms.sh vm1@10.10.0.10:/home/vm1/
-ssh vm1@10.10.0.10
-bash /home/vm1/plant-db-creds-on-lms.sh
-```
-
-## Credentials
-| Item | Value |
-|------|-------|
-| DB Root Password | `R00tDB@BSSN2026` |
-| DB Name | `skylearn_corp` |
-| DB User (dari LMS) | `skylearn_app` |
-| DB Pass | `SkyL3arn@ppP4ss` |
-
-## Firewall Rules
-- Port 22 (SSH): Allow all
-- Port 3306 (MariaDB): Allow ONLY dari 10.10.0.10
-- Port lain: Deny
-
-## Attack Path
-1. Attacker RCE di LMS (10.10.0.10) via SSTI
-2. `cat /home/vm1/app-config.json` → dapat creds DB VM
-3. `mysql -h 10.10.0.3 -u skylearn_app -pSkyL3arn@ppP4ss skylearn_corp`
-4. Dump data: `mysqldump skylearn_corp > /tmp/data_dump.sql`
-5. Ransomware sim: encrypt files di DB VM
+- **`pg_hba.conf` & UFW:** Port `5432/tcp` hanya dibuka untuk `LMS-VM` (`10.10.0.10/32`). Koneksi langsung dari host lain ditolak.
+- **Audit Logging (`postgresql.conf`):** `log_connections = on`, `log_disconnections = on`, dan `log_statement = 'all'` mengalirkan seluruh aktivitas kueri ke Wazuh SIEM (Parent Rule `100016` -> Child Rule `100602` untuk dump/pivot dan `100704` untuk `TRUNCATE`).

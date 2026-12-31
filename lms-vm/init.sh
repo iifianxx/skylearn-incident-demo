@@ -6,7 +6,7 @@ export PATH="${NVM_DIR}/versions/node/v${NODE_VERSION_DEVELOP}/bin/:${PATH}"
 
 BENCH_PATH="/home/frappe/frappe-bench"
 
-# Bench sudah ada dan lengkap â€” langsung start
+# Bench sudah ada dan lengkap — langsung start
 if [ -d "${BENCH_PATH}/apps/frappe" ] && [ -f "${BENCH_PATH}/sites/common_site_config.json" ]; then
     echo "[INIT] Bench already exists, starting..."
     cd frappe-bench
@@ -14,13 +14,13 @@ if [ -d "${BENCH_PATH}/apps/frappe" ] && [ -f "${BENCH_PATH}/sites/common_site_c
     exit 0
 fi
 
-# Partial bench â€” hapus dan mulai ulang
+# Partial bench — hapus dan mulai ulang
 if [ -d "${BENCH_PATH}" ]; then
     echo "[INIT] Removing partial bench..."
     rm -rf "${BENCH_PATH}"
 fi
 
-echo "[INIT] First-time setup â€” this will take 15-20 minutes..."
+echo "[INIT] First-time setup — this will take 15-20 minutes..."
 set -e
 
 bench init --skip-redis-config-generation frappe-bench

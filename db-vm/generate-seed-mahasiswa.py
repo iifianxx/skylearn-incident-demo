@@ -1,106 +1,121 @@
 #!/usr/bin/env python3
 """
-Generate seed_mahasiswa.sql — 5000 data mahasiswa sintetis Universitas XYZ
-Output: /tmp/seed_mahasiswa.sql (jalankan di DB VM)
+Generator data akademik sintetis Universitas XYZ untuk DB-VM (PostgreSQL + pgcrypto).
+Menghasilkan seed_mahasiswa.sql dengan:
+  - 5.000 baris tabel `mahasiswa` (@student.univ-xyz.ac.id)
+  - 100 baris tabel `dosen` (@univ-xyz.ac.id)
+  - 30.000 baris tabel `nilai_akademik` (6 mata kuliah x 5.000 mahasiswa)
+Seluruh identitas bersifat acak & sintetis (koheren dengan skenario INC-20261214-001).
 """
+import os
 import random
-import string
 from datetime import date, timedelta
 
+random.seed(20261214)
+ENC_KEY = os.environ.get("SKYLEARN_PG_ENC_KEY", "skylearn-demo-pgcrypto-key-2026")
+
 NAMA_DEPAN = [
-    "Ahmad", "Budi", "Cahya", "Dian", "Eka", "Fajar", "Gilang", "Hendra",
-    "Indra", "Joko", "Kevin", "Lina", "Maya", "Nanda", "Oki", "Putri",
-    "Reza", "Sari", "Toni", "Umar", "Vina", "Wahyu", "Xena", "Yudi", "Zara",
-    "Aditya", "Bagas", "Cindy", "Dafa", "Elsa", "Fika", "Gunawan", "Hani",
-    "Irfan", "Jihan", "Krisna", "Laila", "Mira", "Niko", "Obi", "Prita",
-    "Rafli", "Silvia", "Tara", "Udin", "Vino", "Wulan", "Yoga", "Zahra",
+    "Adi", "Ahmad", "Budi", "Cahya", "Dian", "Eka", "Fajar", "Gilang", "Hendra",
+    "Indra", "Joko", "Kevin", "Lina", "Maya", "Nanda", "Oki", "Putri", "Reza",
+    "Sari", "Toni", "Umar", "Vina", "Wahyu", "Yudi", "Zara", "Aditya", "Bagas",
+    "Cindy", "Dafa", "Elsa", "Fika", "Gunawan", "Hani", "Irfan", "Jihan",
 ]
-
 NAMA_BELAKANG = [
-    "Santoso", "Wijaya", "Kusuma", "Pratama", "Rahayu", "Sari", "Putra",
-    "Dewi", "Nugroho", "Utama", "Wibowo", "Susanto", "Hidayat", "Setiawan",
-    "Purnomo", "Suryadi", "Hartono", "Siregar", "Nasution", "Lubis",
-    "Situmorang", "Tambunan", "Simbolon", "Panjaitan", "Sirait", "Sihombing",
-    "Malau", "Simanullang", "Hutabarat", "Nainggolan", "Sagala", "Napitupulu",
-    "Manurung", "Pardosi", "Silaban", "Butarbutar", "Damanik", "Sinaga",
-    "Gultom", "Pasaribu", "Purba", "Siagian", "Tarigan", "Sembiring",
-    "Karo", "Ginting", "Perangin", "Barus", "Sitepu", "Bangun",
+    "Agustina", "Akbar", "Arifin", "Ashari", "Ernawati", "Fajarwati", "Santoso",
+    "Wijaya", "Kusuma", "Pratama", "Rahayu", "Putra", "Dewi", "Nugroho", "Utama",
+    "Wibowo", "Susanto", "Hidayat", "Setiawan", "Purnomo", "Suryadi", "Hartono",
+    "Siregar", "Nasution", "Munawir", "Aprilia", "Saputra", "Permata", "Lestari",
 ]
-
 PRODI = [
-    ("Teknik Informatika", "Fakultas Teknik"),
-    ("Sistem Informasi", "Fakultas Teknik"),
-    ("Keamanan Siber", "Fakultas Teknik"),
-    ("Ilmu Komputer", "Fakultas Sains"),
-    ("Matematika", "Fakultas Sains"),
-    ("Manajemen", "Fakultas Ekonomi"),
-    ("Akuntansi", "Fakultas Ekonomi"),
-    ("Hukum", "Fakultas Hukum"),
-    ("Ilmu Komunikasi", "Fakultas Sosial"),
-    ("Psikologi", "Fakultas Psikologi"),
+    "Teknik Informatika", "Sistem Informasi", "Rekayasa Keamanan Siber",
+    "Ilmu Komputer", "Manajemen", "Akuntansi", "Hukum", "Ilmu Komunikasi",
+]
+MATA_KULIAH = [
+    ("MK101", "Pengantar Keamanan Siber"),
+    ("MK102", "Jaringan Komputer"),
+    ("MK201", "Basis Data Terapan"),
+    ("MK202", "Pemrograman Web"),
+    ("MK301", "Forensik Digital"),
+    ("MK302", "Manajemen Risiko & Insiden"),
 ]
 
-def random_date(start_year=1998, end_year=2006):
-    start = date(start_year, 1, 1)
-    end = date(end_year, 12, 31)
-    delta = (end - start).days
-    return start + timedelta(days=random.randint(0, delta))
+def esc_sql(val: str) -> str:
+    return val.replace("'", "''")
 
-def random_nim(angkatan):
-    return f"{angkatan}{random.randint(10000, 99999)}"
+def rand_date(y1=2001, y2=2006) -> str:
+    d0 = date(y1, 1, 1)
+    return str(d0 + timedelta(days=random.randint(0, (date(y2, 12, 31) - d0).days)))
 
-def random_ipk():
-    return round(random.uniform(2.00, 4.00), 2)
-
-def random_phone():
-    prefix = random.choice(["0812", "0813", "0821", "0822", "0851", "0852", "0878", "0896"])
-    return prefix + "".join([str(random.randint(0, 9)) for _ in range(8)])
-
-def escape_sql(s):
-    return s.replace("'", "''")
-
-rows = []
-angkatan_list = [2019, 2020, 2021, 2022, 2023, 2024]
-
-for i in range(1, 5001):
-    nama_depan = random.choice(NAMA_DEPAN)
-    nama_belakang = random.choice(NAMA_BELAKANG)
-    nama = f"{nama_depan} {nama_belakang}"
-    angkatan = random.choice(angkatan_list)
-    nim = random_nim(angkatan)
-    prodi, fakultas = random.choice(PRODI)
-    email = f"{nama_depan.lower()}.{nim}@student.unixyz.ac.id"
-    no_telp = random_phone()
-    ipk = random_ipk()
-    tgl_lahir = random_date()
-    alamat = f"Jl. {random.choice(NAMA_BELAKANG)} No.{random.randint(1,100)}, {random.choice(['Jakarta','Bandung','Surabaya','Medan','Makassar','Yogyakarta','Semarang','Palembang'])}"
-    status = random.random() > 0.05  # 95% aktif
-
-    rows.append(
-        f"('{escape_sql(nim)}', '{escape_sql(nama)}', '{escape_sql(prodi)}', "
-        f"'{escape_sql(fakultas)}', {angkatan}, '{escape_sql(email)}', "
-        f"'{no_telp}', {ipk}, {'true' if status else 'false'}, "
-        f"'{escape_sql(alamat)}', '{tgl_lahir}')"
-    )
-
-# Write SQL file
-import os
 script_dir = os.path.dirname(os.path.abspath(__file__))
-output = os.path.join(script_dir, "seed_mahasiswa.sql")
-with open(output, "w") as f:
-    f.write("-- Seed data 5000 mahasiswa Universitas XYZ\n")
-    f.write("-- Generated for SkyLearn Lab\n\n")
-    f.write("TRUNCATE TABLE seed_lab_data RESTART IDENTITY CASCADE;\n\n")
-    f.write("INSERT INTO seed_lab_data (nim, nama, program_studi, fakultas, angkatan, email, no_telp, ipk, status_aktif, alamat, tanggal_lahir) VALUES\n")
+out_path = os.path.join(script_dir, "seed_mahasiswa.sql")
 
-    chunk_size = 100
-    for j in range(0, len(rows), chunk_size):
-        chunk = rows[j:j+chunk_size]
-        f.write(",\n".join(chunk))
-        if j + chunk_size < len(rows):
-            f.write(";\n\nINSERT INTO seed_lab_data (nim, nama, program_studi, fakultas, angkatan, email, no_telp, ipk, status_aktif, alamat, tanggal_lahir) VALUES\n")
+with open(out_path, "w", encoding="utf-8") as f:
+    f.write("-- Seed Data Sintetis SkyLearn Academic DB (skylearn_corp)\n")
+    f.write("CREATE EXTENSION IF NOT EXISTS pgcrypto;\n")
+    f.write("TRUNCATE nilai_akademik, mahasiswa, dosen RESTART IDENTITY CASCADE;\n\n")
+
+    # 1. Seed 100 dosen
+    dosen_rows = []
+    for i in range(1, 101):
+        nd = random.choice(NAMA_DEPAN)
+        nb = random.choice(NAMA_BELAKANG)
+        nidn = f"04{100000 + i:06d}"
+        nama = f"{nd} {nb}"
+        email = f"{nd.lower()}.{nb.lower()}{i:02d}@univ-xyz.ac.id"
+        prodi = random.choice(PRODI)
+        jabatan = random.choice(["Lektor", "Asisten Ahli", "Lektor Kepala"])
+        gaji = str(random.randint(8, 18) * 1000000)
+        mk = random.choice(MATA_KULIAH)[1]
+        dosen_rows.append(
+            f"('{nidn}','{esc_sql(nama)}','{esc_sql(email)}','{esc_sql(prodi)}','{jabatan}','Aktif',"
+            f"pgp_sym_encrypt('{gaji}','{ENC_KEY}'),pgp_sym_encrypt('{esc_sql(mk)}','{ENC_KEY}'))"
+        )
+    f.write("INSERT INTO dosen (nidn,nama_lengkap,email,program_studi,jabatan,status,gaji_enc,mk_enc) VALUES\n")
+    f.write(",\n".join(dosen_rows) + ";\n\n")
+
+    # 2. Seed 5.000 mahasiswa + 30.000 nilai_akademik
+    mhs_batch = []
+    nilai_batch = []
+    nims = []
+    for i in range(1, 5001):
+        angk = random.choice([2021, 2022, 2023, 2024])
+        yy = str(angk)[2:]
+        nim = f"{yy}{i:06d}"
+        nims.append((nim, angk))
+        if i == 696:
+            nd, nb, nim = "Adi", "Fajarwati", "22000696"
+            email = "adi.fajarwati220696@student.univ-xyz.ac.id"
         else:
-            f.write(";\n")
+            nd = random.choice(NAMA_DEPAN)
+            nb = random.choice(NAMA_BELAKANG)
+            email = f"{nd.lower()}.{nb.lower()}{yy}{i:04d}@student.univ-xyz.ac.id"
+        nama = f"{nd} {nb}"
+        prodi = random.choice(PRODI)
+        ipk = f"{random.uniform(2.75, 3.98):.2f}"
+        tgl = rand_date()
+        mhs_batch.append(
+            f"('{nim}','{esc_sql(nama)}','{esc_sql(prodi)}',{angk},'{esc_sql(email)}','Aktif',"
+            f"pgp_sym_encrypt('{ipk}','{ENC_KEY}'),pgp_sym_encrypt('{tgl}','{ENC_KEY}'))"
+        )
+        if len(mhs_batch) == 250:
+            f.write("INSERT INTO mahasiswa (nim,nama_lengkap,program_studi,angkatan,email,status,ipk_enc,tgl_lahir_enc) VALUES\n")
+            f.write(",\n".join(mhs_batch) + ";\n")
+            mhs_batch.clear()
 
-print(f"[+] Generated {len(rows)} rows → {output}")
-print(f"[+] Copy ke DB VM: scp \"{output}\" vm1@10.10.0.3:/tmp/seed_mahasiswa.sql")
+    # 6 mata kuliah per mahasiswa = 30.000 nilai_akademik
+    all_nims = [ ("22000696", 2022) if idx == 696 else (f"{str(a)[2:]}{idx:06d}", a) for idx, (_, a) in enumerate(nims, start=1) ]
+    for nim, angk in all_nims:
+        for sem_idx, (kode_mk, nama_mk) in enumerate(MATA_KULIAH, start=1):
+            angka = random.randint(70, 96)
+            huruf = "A" if angka >= 85 else ("AB" if angka >= 80 else ("B" if angka >= 75 else "BC"))
+            thn = f"{angk + (sem_idx - 1)//2}/{angk + (sem_idx - 1)//2 + 1}"
+            nilai_batch.append(
+                f"('{nim}','{kode_mk}','{esc_sql(nama_mk)}',{sem_idx},'{thn}',"
+                f"pgp_sym_encrypt('{angka}','{ENC_KEY}'),pgp_sym_encrypt('{huruf}','{ENC_KEY}'))"
+            )
+            if len(nilai_batch) == 500:
+                f.write("INSERT INTO nilai_akademik (nim,kode_mk,nama_mk,semester,tahun_akademik,nilai_angka_enc,nilai_huruf_enc) VALUES\n")
+                f.write(",\n".join(nilai_batch) + ";\n")
+                nilai_batch.clear()
+
+print("[+] Generated 100 dosen, 5.000 mahasiswa, and 30.000 nilai_akademik ->", out_path)

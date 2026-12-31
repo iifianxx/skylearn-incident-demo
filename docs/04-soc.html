@@ -114,7 +114,7 @@
               <tbody>
                 <tr>
                   <td><strong>LMS Server (<code>LMS-VM</code>)</strong></td>
-                  <td><code>192.168.43.159</code> / <code>10.10.0.10</code><br><span class="tag">Agent: lms-vm</span></td>
+                  <td><code>10.10.206.21</code> / <code>10.10.0.10</code><br><span class="tag">Agent: lms-vm</span></td>
                   <td>Menjalankan reverse proxy Nginx + WAF ModSecurity, container aplikasi Frappe LMS (<code>lms-frappe-1</code>), serta container <code>mariadb</code> (menyimpan tabel akun login <code>tabUser</code> &amp; <code>__Auth</code>). Telemetri: Nginx, ModSecurity, Auditd, Bash Trap, Firewall, Suricata, FIM, MariaDB Audit.</td>
                 </tr>
                 <tr>
@@ -299,7 +299,7 @@
           <div class="codeblock"><div class="code-top"><span>Wazuh Discover · DQL Fase 2 &amp; 3 (Initial Access + BAC)</span><button class="copy-btn">Copy</button></div><pre><code>rule.id:(100201 OR 100202 OR 100300 OR 100301)</code></pre></div>
           <p><strong>Temuan Kunci SOC pada Fase 2 &amp; 3:</strong></p>
           <ul>
-            <li><strong>Korelasi Attack Chain (<code>100202</code> &mdash; Level 12):</strong> IP yang sama yang mengakses <code>get_lms_settings</code> berhasil login (<code>POST /api/method/login</code> HTTP 200) memakai akun mahasiswa (mis. <code>adi.munawir231027@student...</code>) dalam jendela &lt; 1 jam.</li>
+            <li><strong>Korelasi Attack Chain (<code>100202</code> &mdash; Level 12):</strong> IP yang sama yang mengakses <code>get_lms_settings</code> berhasil login (<code>POST /api/method/login</code> HTTP 200) memakai akun mahasiswa (mis. <code>adi.fajarwati220696@student.univ-xyz.ac.id</code>) dalam jendela &lt; 1 jam.</li>
             <li><strong>Privilege Escalation via Mass Assignment (<code>100301</code> &mdash; Level 13):</strong> Log akses Nginx tidak merekam body JSON POST, namun audit <strong>WAF ModSecurity</strong> (<code>ruleId: 10701/10702</code>) menangkap penyisipan parameter <code>"roles":["Instructor"]</code> ke endpoint <code>update_profile_settings</code> (CWE-285).</li>
           </ul>
           <details class="rule-acc">
@@ -663,7 +663,7 @@
           <div class="codeblock"><div class="code-top"><span>PowerShell · Workstation Analis (from repo root)</span><button class="copy-btn">Copy</button></div><pre><code>.\scripts\akuisisi_forensik_2vm_autopsy.ps1 `
   -CaseName &quot;INC-20261214-001&quot; `
   -Examiner &quot;Tim SOC Kelompok 11&quot; `
-  -LmsHost &quot;192.168.43.159&quot; -LmsUser &quot;vm1&quot; `
+  -LmsHost &quot;10.10.206.21&quot; -LmsUser &quot;vm1&quot; `
   -DbHost &quot;10.10.0.3&quot; -DbUser &quot;vm1&quot; `
   -OutputRoot &quot;D:\forensik&quot;</code></pre></div>
           <p><strong>Apa yang dilakukan skrip secara otomatis di belakang layar:</strong></p>
@@ -741,7 +741,7 @@
                 <tr><th>Kategori IoC</th><th>Indikator Terverifikasi</th><th>Konteks Kejadian</th><th>Rule Wazuh</th><th>MITRE ATT&amp;CK</th></tr>
               </thead>
               <tbody>
-                <tr><td><strong>Host / Kanal C2 &amp; Exfil</strong></td><td><code>10.10.0.5:4444</code> &amp; <code>10.10.0.5:5555</code></td><td>Tujuan koneksi keluar reverse shell Bash dan pengiriman arsip dump terenkripsi</td><td><code>100402</code>, <code>100703</code></td><td><code>T1059.004</code>, <code>T1041</code></td></tr>
+                <tr><td><strong>Host / Kanal C2 &amp; Exfil</strong></td><td><code>10.10.204.131:4444</code> (Bridged) &amp; <code>10.10.0.5:5555</code> (Host-Only)</td><td>Tujuan koneksi keluar reverse shell Bash dan pengiriman arsip dump terenkripsi</td><td><code>100402</code>, <code>100703</code></td><td><code>T1059.004</code>, <code>T1041</code></td></tr>
                 <tr><td><strong>Endpoint Rentan #1</strong></td><td><code>/api/method/lms.lms.api.get_lms_settings</code></td><td>Information disclosure akun &amp; sandi default tanpa autentikasi (CWE-200)</td><td><code>100107</code>, <code>100202</code></td><td><code>T1589.001</code>, <code>T1078</code></td></tr>
                 <tr><td><strong>Endpoint Rentan #2</strong></td><td><code>/api/method/lms.lms.api.update_profile_settings</code></td><td>Mass assignment field <code>roles: ["Instructor"]</code> (CWE-285)</td><td><code>100301</code></td><td><code>T1098</code></td></tr>
                 <tr><td><strong>Endpoint Rentan #3</strong></td><td>Fitur Generate PDF Laporan Akademik</td><td>Unsandboxed Jinja2 SSTI (<code>{{7*7}}</code> &rarr; <code>Popen</code>, CVE-2019-8341)</td><td><code>100401</code></td><td><code>T1190</code>, <code>T1059.006</code></td></tr>
@@ -781,6 +781,7 @@
         <div class="step-body">
           <p>Jalankan perintah pembendungan dan pembersihan berikut pada <code>LMS-VM</code> (atau eksekusi skrip terpadu <code>sudo bash scripts/respond_recover_skylearn.sh</code>):</p>
           <div class="codeblock"><div class="code-top"><span>Terminal · LMS-VM (Containment &amp; Eradication)</span><button class="copy-btn">Copy</button></div><pre><code># 1. Containment via UFW (blokir IP penyerang &amp; kanal keluar C2/exfiltration)
+sudo ufw insert 1 deny from 10.10.204.131 to any
 sudo ufw insert 1 deny from 10.10.0.5 to any
 sudo ufw deny out 4444/tcp
 sudo ufw deny out 5555/tcp
@@ -788,7 +789,7 @@ sudo ufw status numbered
 
 # 2. Eradication di container lms-frappe-1 (pastikan cron, proses shell, &amp; artefak /tmp bersih)
 sudo docker exec -u frappe lms-frappe-1 sh -c &#x27;crontab -l 2&gt;/dev/null | grep -v &quot;/dev/tcp/&quot; | crontab - || crontab -r 2&gt;/dev/null || true&#x27;
-sudo docker exec -u root lms-frappe-1 sh -c &#x27;pkill -f &quot;/dev/tcp/&quot; 2&gt;/dev/null || true; rm -f /tmp/RANSOM_NOTE.txt /tmp/loot_*&#x27;</code></pre></div>
+sudo docker exec -u root lms-frappe-1 sh -c &#x27;pkill -f &quot;/dev/tcp/&quot; 2&gt;/dev/null || true; rm -f /tmp/RANSOM_NOTE.txt /home/frappe/frappe-bench/sites/lms.localhost/RANSOM_NOTE.txt /tmp/loot_*&#x27;</code></pre></div>
         </div>
       </div>
 

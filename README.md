@@ -31,7 +31,7 @@ Panduan dibangun dengan tema **Notebook Read-the-Docs** (pencarian sidebar, chec
 
 | Komponen | Detail |
 |---|---|
-| **Target Aplikasi (`LMS-VM`)** | Portal e-Learning Frappe LMS Universitas XYZ (`10.10.0.10` / `192.168.43.159`) + WAF ModSecurity (`DetectionOnly`) + MariaDB (`tabUser`, `__Auth`) |
+| **Target Aplikasi (`LMS-VM`)** | Portal e-Learning Frappe LMS Universitas XYZ (`10.10.0.10` / `10.10.206.21`) + WAF ModSecurity (`DetectionOnly`) + MariaDB (`tabUser`, `__Auth`) |
 | **Target Database (`DB-VM`)** | PostgreSQL 14 + `pgcrypto` (`10.10.0.3`, DB `skylearn_corp`: ~5.000 mahasiswa & ~30.000 nilai akademik sintetis) |
 | **Rantai 3 Celah Akar** | **CWE-200** (`get_lms_settings`) -> **CWE-285** (`update_profile_settings` BAC `roles`) -> **CVE-2019-8341** (Jinja2 SSTI Laporan PDF) + pivot **CWE-312/CWE-284** (`site_config.json`) |
 | **Monitoring & Deteksi** | **Wazuh SIEM** — 9 jalur telemetri aktif, Parent Rules `100011–100017` -> **21 Child Rules `100100–100706`** |

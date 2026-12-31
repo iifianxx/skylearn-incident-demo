@@ -39,7 +39,7 @@
     <header class="hero">
       <div class="kicker">01 &middot; Infrastruktur LMS-VM</div>
       <h1>Pembangunan LMS-VM: Docker Stack, WAF JSON Audit, &amp; Agen Wazuh</h1>
-      <p>LMS-VM (<code>10.10.0.10</code> / <code>192.168.43.159</code>) menjalankan aplikasi Frappe LMS (site <code>lms.localhost</code>) di belakang reverse proxy <strong>Nginx + ModSecurity CRS</strong> dalam mode <code>DetectionOnly</code> agar seluruh payload HTTP POST terekam utuh bagi Wazuh SIEM.</p>
+      <p>LMS-VM (<code>10.10.0.10</code> / <code>10.10.206.21</code>) menjalankan aplikasi Frappe LMS (site <code>lms.localhost</code>) di belakang reverse proxy <strong>Nginx + ModSecurity CRS</strong> dalam mode <code>DetectionOnly</code> agar seluruh payload HTTP POST terekam utuh bagi Wazuh SIEM.</p>
     </header>
 
     <div class="callout info"><strong>Berkas Terkait di Repositori:</strong> <code>lms-vm/docker-compose.yml</code>, <code>lms-vm/init.sh</code>, <code>lms-vm/coraza/modsec-audit-json.conf</code>, <code>lms-vm/wazuh/local_rules.xml</code>, dan <code>db-vm/plant-db-creds-on-lms.sh</code>.</div>

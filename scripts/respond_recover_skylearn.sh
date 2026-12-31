@@ -3,11 +3,12 @@
 # Skrip Terpadu RESPOND -> HARDENING -> RECOVER (NIST SP 800-61 Rev. 3)
 # Skenario : SkyLearn LMS Universitas XYZ (14 Desember 2026)
 # Tiket    : INC-20261214-001 (21 Serangan, Wazuh Rules 100100-100706)
-# Target   : LMS-VM (192.168.43.159 / 10.10.0.10) & DB-VM PostgreSQL (10.10.0.3)
+# Target   : LMS-VM (10.10.206.21 / 10.10.0.10) & DB-VM PostgreSQL (10.10.0.3)
 # ==============================================================================
 set -euo pipefail
 
 ATTACKER_IP="${ATTACKER_IP:-10.10.0.5}"
+ATTACKER_BRIDGE_IP="${ATTACKER_BRIDGE_IP:-10.10.204.131}"
 PG_HOST="${PG_HOST:-10.10.0.3}"
 PG_DB="${PG_DB:-skylearn_corp}"
 PG_APP_USER="${PG_APP_USER:-skylearn_app}"
@@ -26,6 +27,7 @@ echo "=================================================================="
 # ------------------------------------------------------------------------------
 echo "[1/5] Containment: Blokir IP penyerang & kanal keluar C2/Exfiltration..."
 sudo ufw insert 1 deny from "$ATTACKER_IP" to any
+sudo ufw insert 1 deny from "$ATTACKER_BRIDGE_IP" to any
 sudo ufw deny out 4444/tcp comment 'Block reverse shell egress (Rule 100402)'
 sudo ufw deny out 5555/tcp comment 'Block exfiltration egress (Rule 100703)'
 sudo ufw status numbered
@@ -38,9 +40,9 @@ sudo docker exec -u frappe "$LMS_CONTAINER" sh -c \
   'crontab -l 2>/dev/null | grep -v "/dev/tcp/" | crontab - || crontab -r 2>/dev/null || true'
 
 sudo docker exec -u root "$LMS_CONTAINER" sh -c \
-  'pkill -f "/dev/tcp/" 2>/dev/null || true; rm -f /tmp/RANSOM_NOTE.txt /tmp/loot_*'
+  'pkill -f "/dev/tcp/" 2>/dev/null || true; rm -f /tmp/RANSOM_NOTE.txt /home/frappe/frappe-bench/sites/lms.localhost/RANSOM_NOTE.txt /tmp/loot_*'
 
-echo "  [OK] Crontab backdoor dan artefak /tmp/RANSOM_NOTE.txt + /tmp/loot_* dibersihkan."
+echo "  [OK] Crontab backdoor dan artefak RANSOM_NOTE.txt + /tmp/loot_* dibersihkan."
 
 # ------------------------------------------------------------------------------
 # TAHAP 3: PROTECT [PR.PS] - HARDENING 3 CELAH AKAR MASALAH & LEAST PRIVILEGE

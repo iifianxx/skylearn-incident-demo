@@ -6,8 +6,8 @@ Versi web interaktif: **[00-arsitektur.html](00-arsitektur.html)**.
 
 | Zona | Mesin | IP Lab | Peran Utama |
 |---|---|---|---|
-| **Penyerang** | Kali Linux | `10.10.0.5` | Menjalankan 21 langkah pengujian, listener C2 (`:4444`) & eksfiltrasi (`:5555`) |
-| **Aplikasi** | `LMS-VM` | `10.10.0.10` / `192.168.43.159` | Nginx + WAF ModSecurity (`DetectionOnly` JSON), container `lms-frappe-1` (`lms.localhost`), `mariadb` (`tabUser`, `__Auth`), `redis` |
+| **Penyerang** | Kali Linux | `10.10.204.131` (Bridged) / `10.10.0.5` (Host-Only) | Menjalankan 21 langkah pengujian, listener C2 (`:4444`) & eksfiltrasi (`:5555`) |
+| **Aplikasi** | `LMS-VM` | `10.10.0.10` / `10.10.206.21` | Nginx + WAF ModSecurity (`DetectionOnly` JSON), container `lms-frappe-1` (`lms.localhost`), `mariadb` (`tabUser`, `__Auth`), `redis` |
 | **Data Akademik** | `DB-VM` | `10.10.0.3` | PostgreSQL 14 + `pgcrypto` (`skylearn_corp`: 5.000 mahasiswa, 30.000 nilai, 100 dosen); hanya menerima `5432/tcp` dari `LMS-VM` |
 | **Monitoring** | Wazuh SIEM | Index `wazuh-alerts-*` | Mengorelasikan 9 jalur log menggunakan Parent Rules (`100011–100017`) -> 21 Child Rules (`100100–100706`) |
 

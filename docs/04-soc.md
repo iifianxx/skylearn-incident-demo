@@ -22,7 +22,7 @@ Navigasi: [00 Arsitektur](00-arsitektur.md) · [03 Penyerang (Red Team)](03-redt
 
 | Aset / Komponen | Identitas / IP Lab | Peran & Sumber Telemetri Aktif |
 |---|---|---|
-| **LMS Server (`LMS-VM`)** | `192.168.43.159` / `10.10.0.10` (`lms-vm`) | Nginx + WAF ModSecurity, container `lms-frappe-1`, container `mariadb` (`tabUser`, `__Auth`). Log: Nginx, ModSecurity, Auditd, Bash Trap, Firewall, Suricata, FIM, MariaDB Audit. |
+| **LMS Server (`LMS-VM`)** | `10.10.206.21` / `10.10.0.10` (`lms-vm`) | Nginx + WAF ModSecurity, container `lms-frappe-1`, container `mariadb` (`tabUser`, `__Auth`). Log: Nginx, ModSecurity, Auditd, Bash Trap, Firewall, Suricata, FIM, MariaDB Audit. |
 | **Academic DB (`DB-VM`)** | `10.10.0.3` (`skylearn_corp`) | PostgreSQL (~5.000 `mahasiswa`, ~30.000 `nilai_akademik`, `dosen`). Log: PostgreSQL `pglog` & Suricata. |
 | **Wazuh SIEM** | Index `wazuh-alerts-*` | Korelasi deduktif **Parent Rule** (`31100`, `100011–100017`, `550/554`, `86601`) -> **Child Rule** (`100100–100706`). |
 
@@ -305,7 +305,7 @@ rule.id:(100701 OR 100702 OR 100703 OR 100704 OR 100705 OR 100706)
 .\scripts\akuisisi_forensik_2vm_autopsy.ps1 `
   -CaseName "INC-20261214-001" `
   -Examiner "Tim SOC Kelompok 11" `
-  -LmsHost "192.168.43.159" -LmsUser "vm1" `
+  -LmsHost "10.10.206.21" -LmsUser "vm1" `
   -DbHost "10.10.0.3" -DbUser "vm1" `
   -OutputRoot "D:\forensik"
 ```

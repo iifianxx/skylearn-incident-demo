@@ -49,7 +49,7 @@
 | Kali Linux      | ---------&gt; | Nginx + ModSecurity WAF | ----------&gt; | PostgreSQL 14         |
 | 10.10.0.5       |            |   -&gt; Frappe LMS (:8000) |             | skylearn_corp (10.10.0.3)
 |                 | &lt;--------- |   -&gt; MariaDB (tabUser)  |             | 5.000 mhs, 30.000 nilai|
-| Listener :4444  |  C2 / Exfil| 192.168.43.159 / .0.10  |             | pgcrypto AES-256      |
+| Listener :4444  |  C2 / Exfil| 10.10.206.21 / .0.10  |             | pgcrypto AES-256      |
 | Listener :5555  | &lt;========= +------------+------------+             +-----------+-----------+
 +-----------------+                         | Wazuh Agent (lms-vm)                 | Wazuh Agent (db-vm)
                                             +------------------+-------------------+
@@ -62,14 +62,14 @@
         <table>
           <thead><tr><th>Aset / Mesin</th><th>Alamat IP Operasional</th><th>Peran &amp; Layanan Utama</th></tr></thead>
           <tbody>
-            <tr><td><strong>Kali Linux (Attacker)</strong></td><td><code>10.10.0.5</code> (Host-Only)</td><td>Mesin uji penetrasi (21 langkah Kill Chain) serta penerima sesi C2 (<code>:4444</code>) dan kanal eksfiltrasi (<code>:5555</code>).</td></tr>
-            <tr><td><strong>LMS-VM (Application)</strong></td><td><code>10.10.0.10</code> (Host-Only)<br><code>192.168.43.159</code> / Bridged Lab</td><td>Reverse proxy Nginx + WAF ModSecurity (mode <code>DetectionOnly</code> JSON), container <code>lms-frappe-1</code> (site <code>lms.localhost</code>), <code>mariadb</code> (tabel akun <code>tabUser</code> &amp; <code>__Auth</code>), dan <code>redis</code>.</td></tr>
+            <tr><td><strong>Kali Linux (Attacker)</strong></td><td><code>10.10.204.131</code> (Bridged <code>eth2</code>)<br><code>10.10.0.5</code> (Host-Only <code>eth1</code>)</td><td>Mesin uji penetrasi (21 langkah Kill Chain) serta penerima sesi C2 (<code>:4444</code>) dan kanal eksfiltrasi (<code>:5555</code>).</td></tr>
+            <tr><td><strong>LMS-VM (Application)</strong></td><td><code>10.10.0.10</code> (Host-Only)<br><code>10.10.206.21</code> / Bridged Lab</td><td>Reverse proxy Nginx + WAF ModSecurity (mode <code>DetectionOnly</code> JSON), container <code>lms-frappe-1</code> (site <code>lms.localhost</code>), <code>mariadb</code> (tabel akun <code>tabUser</code> &amp; <code>__Auth</code>), dan <code>redis</code>.</td></tr>
             <tr><td><strong>DB-VM (Academic Data)</strong></td><td><code>10.10.0.3</code> (Host-Only Internal)</td><td>PostgreSQL 14 + <code>pgcrypto</code> (database <code>skylearn_corp</code>: ~5.000 mahasiswa, ~30.000 nilai akademik, ~100 dosen). Hanya menerima koneksi port <code>5432</code> dari <code>LMS-VM</code>.</td></tr>
             <tr><td><strong>Wazuh SIEM</strong></td><td>Wazuh Manager &amp; Dashboard</td><td>Mengumpulkan 9 jalur telemetri dari agent <code>LMS-VM</code> dan <code>DB-VM</code> pada indeks <code>wazuh-alerts-*</code>.</td></tr>
           </tbody>
         </table>
       </div>
-      <div class="callout info"><strong>Catatan Konvensi IP pada Bukti Run:</strong> Selama pengujian lab digunakan jaringan Host-Only (<code>10.10.0.0/24</code>) serta interface Bridged/manajemen lab (<code>192.168.43.159</code> / <code>10.10.206.21</code> menuju <code>LMS-VM</code>). Seluruh trafik HTTP masuk ke stack WAF + Frappe yang sama pada <code>LMS-VM</code>, sedangkan komunikasi internal ke database akademik selalu melalui <code>10.10.0.3:5432</code>.</div>
+      <div class="callout info"><strong>Catatan Konvensi IP pada Bukti Run:</strong> Selama pengujian lab digunakan jaringan Host-Only (<code>10.10.0.0/24</code>) serta interface Bridged/manajemen lab (<code>10.10.206.21</code> / <code>10.10.206.21</code> menuju <code>LMS-VM</code>). Seluruh trafik HTTP masuk ke stack WAF + Frappe yang sama pada <code>LMS-VM</code>, sedangkan komunikasi internal ke database akademik selalu melalui <code>10.10.0.3:5432</code>.</div>
     </section>
 
     <section id="root-vulns">
