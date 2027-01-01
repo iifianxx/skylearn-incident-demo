@@ -2,7 +2,6 @@
 
 > Dokumentasi teknis end-to-end simulasi serangan dan penanganan insiden siber pada **SkyLearn LMS Universitas XYZ** (**Tiket Insiden `INC-20261214-001` · 14 Desember 2026**) — mencakup **infrastruktur lab 2 VM**, **distribusi OVA**, serta **tiga sudut pandang lengkap** (**Penyerang / Red Team**, **SOC / Blue Team**, dan **Total Per Langkah**) dengan **67 tangkapan layar bukti eksekusi & deteksi SIEM**.
 >
-> Disusun oleh **Kelompok 11** — Praktik Kerja Lapangan (PKL) di **BSSN (Dit. KSS PM)** · Politeknik Siber dan Sandi Negara.
 
 ---
 
