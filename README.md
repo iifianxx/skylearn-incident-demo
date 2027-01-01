@@ -7,7 +7,6 @@
 
 ## Web Guide (HTML Interaktif & Markdown)
 
-Panduan dibangun dengan tema **Notebook Read-the-Docs** (pencarian sidebar, checklist progres per langkah yang tersimpan di browser, tombol **Copy** di setiap command/DQL, panel accordion rule XML, dan daftar isi kanan *On this page*).
 
 - **Buka Lokal:** clone/download ZIP repositori ini lalu buka **`docs/index.html`** di browser.
 - **GitHub Pages (jika diaktifkan pada `/docs`):** `https://iifianxx.github.io/skylearn-incident-demo/`
