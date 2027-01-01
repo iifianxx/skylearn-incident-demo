@@ -73,12 +73,9 @@ skylearn-incident-demo/
 
 ## Tim Penyusun — Kelompok 11
 
-- **Delon Nelson**
 - **Alfian Reo**
+- **Delon Nelson**
 - **Hotmaria Margaretha**
 - **Keisha Naila**
 - **Anita Nafisa**
 
-**Politeknik Siber dan Sandi Negara** · PKL BSSN — Dit. KSS PM · 2026
-
-> **Disclaimer:** Seluruh konfigurasi, data mahasiswa sintetis, dan dokumentasi pada repositori ini disusun murni untuk tujuan pendidikan, pelatihan pertahanan siber (Bimtek), dan riset di lingkungan lab terisolasi.
